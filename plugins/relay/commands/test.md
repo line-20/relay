@@ -25,6 +25,11 @@ argument-hint: "[focus/area · a PR number · 'plan-only' (checklist alone) · '
 
 > **Output** ([[conventions]]): honour `verbosity` (a per-call `terse`/`verbose` word in `$ARGUMENTS`, else `relay.config.local.json` `.verbosity`, else `normal`) — at **terse**, emit only STOP-gate questions and the final landing, no narration or intermediate recaps. Honour `audience` (a per-call `plain`/`informed`/`expert` word in `$ARGUMENTS`, else `relay.config.local.json` `.audience`, else unset) — how much depth surfaces in your **terminal** output; it never thins a **written artifact** (brief, report, ADR, handover), which always keeps full depth. `plain` = executive summary: the decisions and what you need from the user, minimal jargon; `informed` = lead with the decisions and what changed, keep the corrections and open questions that need the user, defer exhaustive evidence/`file:line` tables to the artifact; `expert` = full depth in the terminal too; unset ⇒ today’s default (no shaping). Never drop a STOP-gate question or the decision itself. Render every list (candidates / findings / plan rows) as a **GFM markdown table**, never stacked `Field: value` records or ASCII-rule separators; keep cells terse, overflow to numbered footnotes.
 
+> **GitHub calls** go through `relay-gh.mjs` (Relay's `bin/`, on the Bash tool's PATH). It takes `gh`'s own
+> arguments: on a laptop it simply runs `gh`; in a cloud session, where `gh pr`/`gh issue` are refused, it answers
+> over REST. Not on PATH ⇒ `find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay-gh.mjs'`
+> and run that with `node`. Exit `2` means it doesn't support that flag: say so, don't guess around it.
+
 Answer one question for whoever tests this next: **if we deploy this change, what exactly
 should we click through — including the ways it could break — to trust it?** Produce a plan
 that's the *same shape every time*, so testing a Relay PR is muscle memory — then, if asked,
@@ -71,9 +76,9 @@ only as good as Step 2, PR or no PR.)
    - `git add -A && git commit`. This **never asks**: committing is additive and reversible (a
      `git reset` undoes it), not the destructive tree operation a safety gate guards
      ([[conventions]] → autonomy). If the driver isn't ready to commit, that's what `plan-only` is for.
-4. `gh pr view --json number,url,state,isDraft` — **PR already exists?** Push any commits it's
+4. `relay-gh.mjs pr view --json number,url,state,isDraft` — **PR already exists?** Push any commits it's
    missing (`git push`) so it reflects what you just committed, then use it.
-5. **No PR yet:** push (`git push -u origin <branch>`), then `gh pr create --fill --draft`. Keep it a
+5. **No PR yet:** push (`git push -u origin <branch>`), then `relay-gh.mjs pr create --fill --draft`. Keep it a
    **draft** — this command's whole point is a *pre-merge* test pass.
 
 ## Step 2 — Read the change (ground every step in the real diff, not guesses)
@@ -81,7 +86,7 @@ A plan invented from the PR title is worthless. Read what actually changed — f
 source for the mode:
 1. Read the diff and its meaningful hunks:
    - default / drive: `git diff origin/main...HEAD --stat` (the branch's committed change);
-   - **PR-number** argument: `gh pr diff <n>` (you may not be on that PR's branch — the branch
+   - **PR-number** argument: `relay-gh.mjs pr diff <n>` (you may not be on that PR's branch — the branch
      diff would be wrong or empty);
    - **plan-only**: also `git diff HEAD` and `git status --porcelain` for **uncommitted + untracked**
      work — plan-only exists for not-yet-PR-ready trees, whose changes aren't in the committed diff.
@@ -118,7 +123,7 @@ no `hooks.env.up`. Plan-only never brings an environment up. Skip Step 3b's offe
    ```
    `ask` ⇒ put the choice to the user once, with what's actually available on each side.
 3. **Auto** (nothing configured): **preview if the project has one**, else local. Discover, don't
-   assume — `CLAUDE.md`/README for a documented preview-URL pattern, `gh pr checks <n>` for a
+   assume — `CLAUDE.md`/README for a documented preview-URL pattern, `relay-gh.mjs pr checks <n>` for a
    deploy/preview check, `relay.config.json` → `hooks.deploy`.
 
 **Preview target** → the plan's "how to reach it" steps use the **preview URL** and its documented
@@ -194,10 +199,10 @@ touch. Every step is a concrete action + its expected result, as a `- [ ]` check
 
 **PR mode → write it into the PR body (idempotent):**
 - Wrap it as a `## 🧪 Test drive` section. If the body already has one, replace that section and
-  leave everything above/below it intact; else append it. Use `gh pr edit <n> --body-file <tmp>`
+  leave everything above/below it intact; else append it. Use `relay-gh.mjs pr edit <n> --body-file <tmp>`
   with the merged body (write the new body to a scratch file first).
 - **Don't change the PR's draft/ready state** — only a PR *you* opened in Step 1 is a draft; leave
-  a reused PR as you found it. Never `gh pr ready`, never merge — it gets exercised first.
+  a reused PR as you found it. Never `relay-gh.mjs pr ready`, never merge — it gets exercised first.
 
 ## Step 6 — Drive it in the browser (explicit, or ask once)
 **Decide whether to drive** — first match wins:
@@ -236,7 +241,7 @@ touch. Every step is a concrete action + its expected result, as a `- [ ]` check
    - If browser tools error 2–3 times or a page won't load, **stop and report** what you got —
      don't thrash.
 5. **Record the outcome per step:** pass / fail / blocked, with what you observed. Tick the
-   `- [ ]` boxes that passed. In PR mode, post a **results comment** on the PR (`gh pr comment`)
+   `- [ ]` boxes that passed. In PR mode, post a **results comment** on the PR (`relay-gh.mjs pr comment`)
    with the pass/fail summary and update the ticked boxes in the body. Note: `gh` can't attach a
    binary — give the **GIF's local path** in the comment and the terminal report (the user drags it
    into the PR if they want it embedded); don't paste a local path as if it renders. In

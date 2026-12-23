@@ -30,8 +30,9 @@ outside it, and skip writing any report — just return your findings (Step
 diff and write a full report.
 
 ## Step 1 — Orient
-1. Get the diff: `gh pr diff <PR>` (or `gh pr diff` for the current branch),
+1. Get the diff: `relay-gh.mjs pr diff <PR>` (or `relay-gh.mjs pr diff` for the current branch),
    or use whatever diff/scope your invocation gave you.
+   (`relay-gh.mjs` is on PATH and takes `gh`'s arguments; it also works in a cloud session, where `gh pr` is refused.)
 2. Read the project's root CLAUDE.md (and the nearest one to the changed
    files, if different) — that's where you'll find the actual frontend stack
    in use, any design-system/UI conventions doc, and project-specific rules.

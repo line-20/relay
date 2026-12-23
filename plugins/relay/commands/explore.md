@@ -138,14 +138,16 @@ sets one; the runtime knows which:
 
 ```bash
 RH="$(command -v relay_harvest.py 2>/dev/null)"
-[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" -path '*/relay/*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
+[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
 [ -z "$RH" ] && RH="plugins/relay/bin/relay_harvest.py"   # running from Relay's own checkout
 python3 "$RH" state tip                                            # note the printed tip: <BASE>
 python3 "$RH" show --at <BASE> <root>/board.md > /tmp/board-<slug>.md   # the board as of that tip
 ```
 
 Add one row to **Open threads** (`Status` = 🔜 or 💡, `Owner` = —, `Latest handover` = —,
-`Detail` = `<root>/briefs/<slug>.md`) and a one-line entry under its track. Commit the brief +
+`Detail` = one line of about 20 words + `<root>/briefs/<slug>.md`) and, if the board has a **Tracks** section,
+a one-line entry under its track. If the board links an **icebox** file, a 💡 goes there as one line instead
+(`--base <BASE> --put` that file, not the board). The story stays in the brief. Commit the brief +
 board together with the runtime, from any checkout, without switching branches. Edit the scratch copy
 (`/tmp/board-<slug>.md`), then, in one Bash call (resolve `$RH` again; each call is a fresh shell):
 `MSG="$(mktemp)"; printf '%s\n' "docs(board): add <slug>" > "$MSG"; python3 "$RH" state-commit --base <BASE>

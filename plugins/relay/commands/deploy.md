@@ -20,6 +20,11 @@ argument-hint: "[pr-number — omit to use the current branch's PR]"
 
 > **Output** ([[conventions]]): honour `verbosity` (a per-call `terse`/`verbose` word in `$ARGUMENTS`, else `relay.config.local.json` `.verbosity`, else `normal`) — at **terse**, emit only STOP-gate questions and the final landing, no narration or intermediate recaps. Honour `audience` (a per-call `plain`/`informed`/`expert` word in `$ARGUMENTS`, else `relay.config.local.json` `.audience`, else unset) — how much depth surfaces in your **terminal** output; it never thins a **written artifact** (brief, report, ADR, handover), which always keeps full depth. `plain` = executive summary: the decisions and what you need from the user, minimal jargon; `informed` = lead with the decisions and what changed, keep the corrections and open questions that need the user, defer exhaustive evidence/`file:line` tables to the artifact; `expert` = full depth in the terminal too; unset ⇒ today’s default (no shaping). Never drop a STOP-gate question or the decision itself. Render every list (candidates / findings / plan rows) as a **GFM markdown table**, never stacked `Field: value` records or ASCII-rule separators; keep cells terse, overflow to numbered footnotes.
 
+> **GitHub calls** go through `relay-gh.mjs` (Relay's `bin/`, on the Bash tool's PATH). It takes `gh`'s own
+> arguments: on a laptop it simply runs `gh`; in a cloud session, where `gh pr`/`gh issue` are refused, it answers
+> over REST. Not on PATH ⇒ `find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay-gh.mjs'`
+> and run that with `node`. Exit `2` means it doesn't support that flag: say so, don't guess around it.
+
 Make a PR's **preview** ready and trustworthy to test against. This is phase (h): it sits between
 build/review and `/test`, and its whole value is turning "there might be a preview building
 somewhere" into "here is a verified, security-gated URL, click through it." It is deliberately
@@ -33,9 +38,9 @@ preview, a container on a review env, or any other setup without special-casing 
 > pipeline; never replace it.
 
 ## Step 0 — Identify the PR (a preview needs one)
-`$ARGUMENTS` is a PR number; if empty, use the current branch's PR (`gh pr view --json
+`$ARGUMENTS` is a PR number; if empty, use the current branch's PR (`relay-gh.mjs pr view --json
 number,url,state,headRefName`). A preview is a **PR artefact**, so:
-- **No PR for this branch ⇒ STOP** — point at `/test` (which opens one) or `gh pr create`.
+- **No PR for this branch ⇒ STOP** — point at `/test` (which opens one) or `relay-gh.mjs pr create`.
   `/deploy` verifies a preview; it doesn't open PRs.
 - A merged/closed PR ⇒ note it; a preview may no longer exist. Ask before proceeding.
 
@@ -48,7 +53,7 @@ DEPLOY_HOOK="$(jq -r '.hooks.deploy // empty' relay.config.json 2>/dev/null)"
 ```
 Otherwise discover it:
 - `CLAUDE.md`/README for a documented **preview-URL pattern + how to authenticate to it**.
-- `gh pr checks <n>` for a **deploy/preview check** that builds and publishes a URL.
+- `relay-gh.mjs pr checks <n>` for a **deploy/preview check** that builds and publishes a URL.
 - the CI config (`.github/workflows`, or whatever the repo uses) for a preview/deploy job and how
   it's triggered (automatic on PR, a label, a `workflow_dispatch`, a comment command).
 
@@ -63,17 +68,17 @@ actually deploys, and add `{ "hooks": { "deploy": "<name>" } }`. On a no, testin
 - **`hooks.deploy` declared:** dispatch it and let it do the triggering. It's the project's own
   command; don't second-guess it or bypass it with a hand-rolled `gh` call.
 - **Auto-triggered on PR (the common case):** confirm the preview job actually started for this
-  PR's head SHA (`gh pr checks <n>` shows it queued/in-progress/done). If it's there, go to Step 3.
+  PR's head SHA (`relay-gh.mjs pr checks <n>` shows it queued/in-progress/done). If it's there, go to Step 3.
 - **Not started, but the project exposes a manual trigger** you discovered in Step 1 (a
   `workflow_dispatch`, a label, a re-run): fire it **through that mechanism** — `gh workflow run
-  <file> …`, `gh pr edit <n> --add-label <preview-label>`, or `gh run rerun <id>`. Only ever the
+  <file> …`, `relay-gh.mjs pr edit <n> --add-label <preview-label>`, or `gh run rerun <id>`. Only ever the
   project's own trigger.
 - **No build and no way to trigger one ⇒ STOP** — report how a human kicks the project's preview,
   and stop. Never hand-build or hand-deploy.
 
 ## Step 3 — Wait for it to finish (bounded, non-thrashing)
-Poll the preview/deploy check until it reaches a terminal state — `gh pr checks <n> --watch`, or a
-bounded poll loop on `gh pr checks <n>` / `gh run view`. Report progress only if it changes what the
+Poll the preview/deploy check until it reaches a terminal state — `relay-gh.mjs pr checks <n> --watch`, or a
+bounded poll loop on `relay-gh.mjs pr checks <n>` / `gh run view`. Report progress only if it changes what the
 user would do (still building after a long wait; a genuine blocker) — otherwise stay quiet and wait.
 - **Build FAILED ⇒ STOP.** Surface the failing check name and its logs (`gh run view <id> --log-failed`
   or the check's details URL). **Do not bless a broken preview** — a green testable preview is the

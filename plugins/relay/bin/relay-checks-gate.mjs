@@ -43,10 +43,14 @@
 //   --wait-appear N    while the verdict is `none` (or the head isn't SHA yet), re-read every 15 s
 //                      for up to N seconds (checks take a moment to register after a push/ready)
 // Run it inside the repo (gh resolves {owner}/{repo} from the checkout). Pure Node + gh, no deps.
+// The PR itself is read through relay-gh.mjs beside it, so the gate also works in a cloud session,
+// where `gh pr view` is refused; pages are walked by hand because `--paginate` can stop early there,
+// and a red check on a page nobody read would look green.
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { ghPages } from './relay-gh.mjs';
 
 export const EXIT = { green: 0, pending: 10, red: 20, none: 30, moved: 40, error: 2 };
 const RED_CONCLUSIONS = new Set(['failure', 'timed_out', 'cancelled', 'action_required', 'startup_failure', 'stale']);
@@ -127,18 +131,21 @@ function gh(args, timeout = 60_000) {
   // A hung gh call must become exit 2, not a frozen gate. Failed-job logs run to megabytes.
   return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout, maxBuffer: 64 * 1024 * 1024 });
 }
-const ndjson = s => s.split('\n').filter(Boolean).map(l => JSON.parse(l));
+const RELAY_GH = fileURLToPath(new URL('./relay-gh.mjs', import.meta.url));
+function relayGh(args, timeout = 60_000) {
+  return execFileSync(process.execPath, [RELAY_GH, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout });
+}
 
 function readHead(pr) {
-  const v = JSON.parse(gh(['pr', 'view', String(pr), '--json', 'headRefOid,isDraft,mergeable']));
+  const v = JSON.parse(relayGh(['pr', 'view', String(pr), '--json', 'headRefOid,isDraft,mergeable']));
   const sha = v.headRefOid;
   if (!/^[0-9a-f]{40}$/.test(sha || '')) throw new Error(`unexpected head SHA from gh: ${sanitize(sha)}`);
-  const checkRuns = ndjson(gh(['api', '--paginate', `repos/{owner}/{repo}/commits/${sha}/check-runs?per_page=100`,
-    '--jq', '.check_runs[] | {id, name, status, conclusion, app: .app.slug, title: .output.title, summary: .output.summary, url: .html_url}']));
-  const statuses = ndjson(gh(['api', '--paginate', `repos/{owner}/{repo}/commits/${sha}/status?per_page=100`,
-    '--jq', '.statuses[] | {context, state, description, url: .target_url}']));
-  const runs = ndjson(gh(['api', '--paginate', `repos/{owner}/{repo}/actions/runs?head_sha=${sha}&per_page=100`,
-    '--jq', '.workflow_runs[] | {name, status, conclusion, url: .html_url}']));
+  const checkRuns = ghPages(`repos/{owner}/{repo}/commits/${sha}/check-runs`, 'check_runs',
+    '{id, name, status, conclusion, app: .app.slug, title: .output.title, summary: .output.summary, url: .html_url}', gh);
+  const statuses = ghPages(`repos/{owner}/{repo}/commits/${sha}/status`, 'statuses',
+    '{context, state, description, url: .target_url}', gh);
+  const runs = ghPages(`repos/{owner}/{repo}/actions/runs?head_sha=${sha}`, 'workflow_runs',
+    '{name, status, conclusion, url: .html_url}', gh);
   return { sha, isDraft: v.isDraft, mergeable: v.mergeable, checkRuns, statuses, runs };
 }
 

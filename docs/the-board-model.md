@@ -55,6 +55,16 @@ and the board lists them together under the epic. `/refine` produces the slices;
 and recommends the next unstarted one. Nothing else changes — an epic is just how related slices are
 named and shown, so it stays weightless until the work actually earns it.
 
+**One line per item.** `Detail` says what the item is and what's next, in about 20 words, and links the
+brief. The story (what shipped, review results, slice logs) goes in the handover and the brief. A
+session **replaces** the line, it doesn't add to it. A board that collects stories stops being a front
+door: every `/next` pays to read all of it. `state-commit` points out rows that run long.
+
+When one table still gets too long, a board may link two side files, one line per item each: an
+**icebox** (💡 ideas) and **loose ends** (shipped, something small left). If they are linked at the top
+of the board, the commands use them; if not, those items stay on the board. A board may also leave out
+the Tracks section: the track is then just the first part of the slug.
+
 ### 2. Threads and their status
 
 An **item** on the board is a unit of work. Its **status glyph** says where it is:
@@ -75,8 +85,8 @@ so a cold session can pick it up.
 
 A shipped item **leaves Open threads** and collapses to a one-line `✅ Done: <slug>` on its
 track — `/tidy` does this trimming in bulk. A shipped item with **one loose end** stays an
-Open-threads row (🔜/⏸) linking back to its brief: the board *is* the residue tracker, so
-near-done tails live here, never in a separate file.
+Open-threads row (🔜/⏸) linking back to its brief, or becomes a line in the loose-ends file if the
+board links one. It is never silently dropped.
 
 ### 3. The handover (`relay/handover/next-*.md`)
 

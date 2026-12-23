@@ -80,7 +80,7 @@ copy of `<root>/` may be a frozen leftover**. Read and edit a snapshot of the re
 is a fresh shell, so note the two values this prints (`dir`, `base`) and reuse them literally in later steps:
 ```bash
 RH="$(command -v relay_harvest.py 2>/dev/null)"
-[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" -path '*/relay/*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
+[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
 [ -z "$RH" ] && RH="plugins/relay/bin/relay_harvest.py"   # running from Relay's own checkout
 NOTES="$(mktemp -d)"
 python3 "$RH" state snapshot --out "$NOTES"      # prints {"dir": ..., "base": "<tip>", ...}: note both
@@ -125,10 +125,12 @@ only the shared notes in the snapshot.
   over-retention reviews into `<dir>/<root>/reviews/archive/`. Nothing is deleted; git keeps full history. (This is the canonical
   home of `/handover` Step 4.5's archival logic.)
 - **TRIM** — remove each done row from *Open threads* and collapse it to a one-line `✅ Done: <slug>`
-  entry on its track (the `/next` compaction shape). A **near-done tail** (shipped, one loose end) is
-  **not** trimmed away — it **stays an Open-threads row** (🔜/⏸) linking back to its source brief, so
-  the board remains the single tracker (no separate residue file). (This is also the canonical home of
-  `/handover` Step 4.5's per-lap trim.)
+  entry on its track (the `/next` compaction shape); on a board with no **Tracks** section, just drop it.
+  A **near-done tail** (shipped, one loose end) is **not** trimmed away — it **stays an Open-threads row**
+  (🔜/⏸) linking back to its source brief, or, when the board links a **loose-ends** file, becomes one line
+  there. (This is also the canonical home of `/handover` Step 4.5's per-lap trim.)
+- **SHORTEN** (report-only) — list rows whose `Detail` runs well past one line (about 20 words). Offer to
+  move the full text into the item's brief and leave one line; never drop text that isn't saved elsewhere.
 - **MERGE** (approved) — fold the same-unit briefs into one, de-duplicating overlap while **preserving
   all content**, then rewrite every inbound link (Step 4.5) and archive the emptied file.
 - **COMPACT** — Relay's board keeps "done" as terse inline `✅ Done:` lines, so there's no growing
@@ -156,7 +158,7 @@ is built on exactly that tip, a sibling push that landed mid-run makes the call 
 being overwritten, and the loop below takes a **fresh snapshot and re-applies the moves to it**:
 ```bash
 RH="$(command -v relay_harvest.py 2>/dev/null)"
-[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" -path '*/relay/*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
+[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
 [ -z "$RH" ] && RH="plugins/relay/bin/relay_harvest.py"   # running from Relay's own checkout
 MSG="$(mktemp)"; printf '%s\n' "chore(tidy): prune/trim <counts>" > "$MSG"
 python3 "$RH" state-commit --sync-dir <dir> --message-file "$MSG"

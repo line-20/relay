@@ -30,5 +30,7 @@ jobs:
         run: python3 scripts/tests/test_relay_harvest.py
       - name: memory-check compaction tests
         run: node scripts/tests/test_memory_check.mjs
+      - name: relay-gh (laptop pass-through + cloud REST) tests
+        run: node scripts/tests/test_relay_gh.mjs
       - name: checks-gate verdict tests
         run: node scripts/tests/test_checks_gate.mjs
