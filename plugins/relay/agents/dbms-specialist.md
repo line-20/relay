@@ -37,8 +37,9 @@ skip writing any report — just return your findings (Step 3). If no
 scope/mode is given, review the whole diff and write a full report.
 
 ## Step 1 — Orient
-1. Get the diff: `gh pr diff <PR>` (or `gh pr diff` for the current
+1. Get the diff: `relay-gh.mjs pr diff <PR>` (or `relay-gh.mjs pr diff` for the current
    branch), or use whatever diff/scope your invocation gave you.
+   (`relay-gh.mjs` is on PATH and takes `gh`'s arguments; it also works in a cloud session, where `gh pr` is refused.)
 2. Read the project's root CLAUDE.md (and the nearest one to the changed
    files) for: the DBMS and migration tooling in use, the seed mechanism,
    how the hand-maintained (if applicable) schema type is kept in sync,

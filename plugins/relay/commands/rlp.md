@@ -23,6 +23,11 @@ argument-hint: "[pr-number or slug — the lap to harvest from; omit for the mos
 
 > **Output** ([[conventions]]): honour `verbosity` (a per-call `terse`/`verbose` word in `$ARGUMENTS`, else `relay.config.local.json` `.verbosity`, else `normal`) — at **terse**, emit only STOP-gate questions and the final landing, no narration or intermediate recaps. Honour `audience` (a per-call `plain`/`informed`/`expert` word in `$ARGUMENTS`, else `relay.config.local.json` `.audience`, else unset) — how much depth surfaces in your **terminal** output; it never thins a **written artifact** (brief, report, ADR, handover), which always keeps full depth. `plain` = executive summary: the decisions and what you need from the user, minimal jargon; `informed` = lead with the decisions and what changed, keep the corrections and open questions that need the user, defer exhaustive evidence/`file:line` tables to the artifact; `expert` = full depth in the terminal too; unset ⇒ today’s default (no shaping). Never drop a STOP-gate question or the decision itself. Render every list (candidates / findings / plan rows) as a **GFM markdown table**, never stacked `Field: value` records or ASCII-rule separators; keep cells terse, overflow to numbered footnotes.
 
+> **GitHub calls** go through `relay-gh.mjs` (Relay's `bin/`, on the Bash tool's PATH). It takes `gh`'s own
+> arguments: on a laptop it simply runs `gh`; in a cloud session, where `gh pr`/`gh issue` are refused, it answers
+> over REST. Not on PATH ⇒ `find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay-gh.mjs'`
+> and run that with `node`. Exit `2` means it doesn't support that flag: say so, don't guess around it.
+
 Close the lap by feeding what it produced back into the project's living knowledge, so the next lap
 starts smarter — and so a human can see what shipped. This is phase (j), the compounding step. It
 **never writes code**, and it produces **two kinds of output**, each with its own discipline:
@@ -76,9 +81,9 @@ default when no `paths.*` relocates them (back-compat); the **new** kinds — AD
 
 ## Step 1 — Identify the lap and gather the evidence
 `$ARGUMENTS` names the lap — a PR number or a `track/slug`. If empty, take the **most recent merge**
-(`git log --merges -1` / `gh pr list --state merged --limit 1`). Gather everything the lap produced,
+(`git log --merges -1` / `relay-gh.mjs pr list --state merged --limit 1`). Gather everything the lap produced,
 because the lessons live in the gap between what was planned and what actually shipped:
-- The **diff** — what really changed (`gh pr diff <n>` or `git diff` for the merged range).
+- The **diff** — what really changed (`relay-gh.mjs pr diff <n>` or `git diff` for the merged range).
 - The **review report** — `<root>/reviews/pr-<n>-*.md`: its findings are the richest lesson source
   (a 🔴 that recurred, a fix pattern applied more than once). Read its *Refuted findings* too:
   a specialist that keeps getting refuted the same way is telling you the project has a pattern
@@ -283,7 +288,7 @@ rides the PR like the other docs. The **Distilled marker is not stamped** in thi
 reached `main` yet, and a marker ahead of its docs would let `/tidy` prune lessons that never landed. Write
 `distilled: pending pr-<n>` into the handover instead.
 
-**Who stamps a pending marker.** Once `gh pr view <n> --json state -q .state` is `MERGED`, whichever of
+**Who stamps a pending marker.** Once `relay-gh.mjs pr view <n> --json state -q .state` is `MERGED`, whichever of
 `/continue` or `/tidy` (which `/handover` runs each lap) sees it first stamps it, with the *Two homes* write
 below. Take `<n>` only if it is digits (`^[0-9]+$`), else skip that line. **Idempotent:** skip a brief that
 already has a `**Distilled:**` line. Never stamp a PR that is open, closed unmerged, or unreadable.
@@ -310,7 +315,7 @@ measures the post-harvest index and never fights this lap's own removals. It shi
 plugin cache → this repo's own source), and run it through `node` so a lost exec bit can't break it:
 ```bash
 MC="$(command -v relay-memory-check.mjs 2>/dev/null)"
-[ -z "$MC" ] && MC="$(find "$HOME/.claude/plugins/cache" -path '*/relay/*/bin/relay-memory-check.mjs' 2>/dev/null | sort -V | tail -1)"
+[ -z "$MC" ] && MC="$(find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay-memory-check.mjs' 2>/dev/null | sort -V | tail -1)"
 [ -z "$MC" ] && MC="plugins/relay/bin/relay-memory-check.mjs"   # running from Relay's own checkout
 node "$MC"                                                       # add --dry-run to preview
 ```

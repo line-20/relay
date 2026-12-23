@@ -20,6 +20,9 @@ and handed it off to a fresh session — the full Relay loop, once.
 
 Restart Claude Code if prompted. You now have Relay's commands.
 
+**Using Claude Code in the browser?** Add `line-20/relay` under *Customize → Plugins* on claude.ai instead, then start a
+new session ([what differs there](conventions.md#cloud-sessions--the-same-commands-two-differences)).
+
 > **Type `/relay:help` first** — it prints the whole capability map on one screen. (New users:
 > that's your entry point, not the `/relay` autocomplete list, whose order Claude Code controls.)
 >

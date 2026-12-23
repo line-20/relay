@@ -22,6 +22,11 @@ argument-hint: "[optional item slug or handover path; defaults to the thread mat
 
 > **Output** ([[conventions]]): honour `verbosity` (a per-call `terse`/`verbose` word in `$ARGUMENTS`, else `relay.config.local.json` `.verbosity`, else `normal`) — at **terse**, emit only STOP-gate questions and the final landing, no narration or intermediate recaps. Honour `audience` (a per-call `plain`/`informed`/`expert` word in `$ARGUMENTS`, else `relay.config.local.json` `.audience`, else unset) — how much depth surfaces in your **terminal** output; it never thins a **written artifact** (brief, report, ADR, handover), which always keeps full depth. `plain` = executive summary: the decisions and what you need from the user, minimal jargon; `informed` = lead with the decisions and what changed, keep the corrections and open questions that need the user, defer exhaustive evidence/`file:line` tables to the artifact; `expert` = full depth in the terminal too; unset ⇒ today’s default (no shaping). Never drop a STOP-gate question or the decision itself. Render every list (candidates / findings / plan rows) as a **GFM markdown table**, never stacked `Field: value` records or ASCII-rule separators; keep cells terse, overflow to numbered footnotes.
 
+> **GitHub calls** go through `relay-gh.mjs` (Relay's `bin/`, on the Bash tool's PATH). It takes `gh`'s own
+> arguments: on a laptop it simply runs `gh`; in a cloud session, where `gh pr`/`gh issue` are refused, it answers
+> over REST. Not on PATH ⇒ `find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay-gh.mjs'`
+> and run that with `node`. Exit `2` means it doesn't support that flag: say so, don't guess around it.
+
 > **Silent setup** ([[conventions]]). Steps 0–2.5 — resolve the root, find the thread, enter
 > the worktree, verify the branch, run setup — are pure mechanics the user needs nothing from.
 > Run them **silently**: no "checking…/let me…/found it/re-baseline now" narration between tool
@@ -68,7 +73,7 @@ notes branch when `relay.config.json` sets `state.branch`. Always read them thro
 which; resolve it once (installed on PATH → plugin cache → this checkout):
 ```bash
 RH="$(command -v relay_harvest.py 2>/dev/null)"
-[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" -path '*/relay/*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
+[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
 [ -z "$RH" ] && RH="plugins/relay/bin/relay_harvest.py"   # running from Relay's own checkout
 ```
 
@@ -100,7 +105,7 @@ RH="$(command -v relay_harvest.py 2>/dev/null)"
    > (installed on PATH → plugin cache → this checkout), then run `resume`:
    > ```bash
    > RH="$(command -v relay_harvest.py 2>/dev/null)"
-   > [ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" -path '*/relay/*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
+   > [ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
    > [ -z "$RH" ] && RH="plugins/relay/bin/relay_harvest.py"   # running from Relay's own checkout
    > python3 "$RH" --repo "$PWD" resume <track/slug>
    > ```
@@ -136,13 +141,13 @@ thread means getting into its *topic* tree and checking out its branch there.
    - **Branch missing, or an ancestor of `origin/main` → shipped.** The old branch is done (`/ship`
      merged its PR and `--delete-branch` removed it — so on the shipped path the ref is usually
      *gone*, which is why a bare `merge-base` would error rather than answer; the absence IS the
-     signal). Confirm with `gh pr view <handover-branch> --json state` (MERGED) if unsure. You are
+     signal). Confirm with `relay-gh.mjs pr view <handover-branch> --json state` (MERGED) if unsure. You are
      **starting the next slice**: target branch = a fresh slice-branch named from the handover's
      **Next-objective item slug** (flat last segment, status-quo style — `pricing/slice-c` →
      `slice-c`), cut off fresh `origin/main`. This is the `/next` re-baseline path, reached via
      `/continue` because the thread is ⚙ in-progress with a handover.
    - **Handover says "queued for landing" (`/ship` handed the PR to the merge queue).** Check
-     `gh pr view <n> --json state,mergedAt`:
+     `relay-gh.mjs pr view <n> --json state,mergedAt`:
      - **MERGED** → it shipped (the case above). Now stamp the markers `/ship` left pending, as `persist.md`
        Step 6 describes under *In-branch mode*: the docs are on `main` only now.
      - **Still open, queued** → say so in one line and stop; the queue is working.
@@ -153,6 +158,18 @@ thread means getting into its *topic* tree and checking out its branch there.
      you resume it as-is.
    - **No handover at all** (Step 1.4's brief-only thread) → treat as **shipped-shape**: no branch to
      resume, so cut a fresh slice-branch named from the item slug off `origin/main`.
+   **In a cloud session (`[ "$CLAUDE_CODE_REMOTE" = true ]`) skip 3, 4 and 6**: the clone belongs to this session alone, so
+   there is no worktree to enter or create. First check for unsaved work, and **STOP and surface it if either prints
+   anything**:
+   ```
+   git status --porcelain                                         # uncommitted changes
+   git fetch origin main && git log --oneline origin/main..HEAD   # committed-but-unmerged commits
+   ```
+   Then check out the target branch here. *In-flight*: `git fetch origin <target>` and `git switch <target>` (if the remote
+   doesn't have it, it was never pushed from the machine that wrote the handover: say so and stop). *Shipped*:
+   `git switch -C <target> --no-track origin/main`. **If this session was told to develop on another branch**, a shipped
+   thread's next slice uses that branch as its target. For an in-flight thread, name both branches at Step 3's pause and
+   ask where to push: the handover's branch keeps its open PR, the session's own branch starts a new one. Then do 5.
 3. If this session is **already inside the topic worktree with the target branch checked out**
    (`git branch --show-current` matches and the cwd is under the worktree dir), you're done.
 4. Otherwise **get into the topic worktree**, then check out the target branch per the case above:

@@ -7,6 +7,26 @@ To pick up a new version, colleagues refresh via the `/plugin` manager — `/plu
 update line-20` then update the `relay` plugin. Their repos' `relay/` folders are their own
 data and are never touched by an update.
 
+## 1.35.0 — Relay runs in Claude Code cloud sessions too
+
+**Added**
+- **The same commands work in the browser** (claude.ai/code). A cloud session refuses `gh pr` and `gh issue`, which
+  `/test`, `/ship`, `/review`, `/fix` and the review agents all rely on. They now call a small bundled helper,
+  `relay-gh.mjs`, that takes `gh`'s own arguments: on your laptop it runs `gh` exactly as before, in a cloud session it
+  gets the same answer another way. Nothing to configure. To install Relay there, add the marketplace to your
+  claude.ai account (*Customize → Plugins*) and start a new session.
+- **No worktrees in the cloud.** Each cloud session already has its own copy of the repo, so `/next` and `/continue`
+  work in it directly, on the branch the session was given. They still stop if there is unsaved work. `/handover`
+  checks that everything is pushed, because a cloud session's files are temporary.
+
+**Improved**
+- **The checks gate reads every page of results.** On a commit with more than 100 checks it now fetches the pages one
+  by one, so a failed check on a later page can't be missed.
+
+**Worth knowing**
+- Your own hooks (`hooks.land`, `hooks.claims`, …) run in the cloud too. If they call `gh pr`, switch them to `gh api`
+  or `relay-gh.mjs`. The documented examples now do.
+
 ## 1.34.0 — Release notes follow your notes folder's own rules
 
 **Improved**

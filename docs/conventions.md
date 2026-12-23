@@ -357,6 +357,25 @@ un-distilled knowledge" is a data invariant, not a matter of running order.
   a fresh session as if you already know them ("Fits *your* … style"). `CLAUDE.md` and memory are
   background context to *serve* the user, not material to characterise them back at themselves.
 
+## Cloud sessions — the same commands, two differences
+
+Relay runs in a Claude Code cloud session (claude.ai/code) as well as on a laptop. Commands detect it with
+`CLAUDE_CODE_REMOTE=true`; nothing is configured, and on a laptop nothing changes.
+
+- **GitHub.** The cloud proxy refuses GraphQL, so `gh pr …` and `gh issue …` fail there. Relay's commands call
+  `relay-gh.mjs` instead: `gh`'s own arguments, passed straight to `gh` on a laptop and answered over REST in the
+  cloud. Its header lists what it supports. **Your own hooks run in the cloud too**: write them with `gh api`,
+  or call `relay-gh.mjs`, never bare `gh pr`.
+- **Worktrees.** Each cloud session already has a clone to itself, so `/next` and `/continue` work in that checkout
+  instead of creating a worktree, and `/handover` has none to release. The unsaved-work check before a re-baseline
+  still applies. If the session was given a branch to work on, that branch is the slice branch.
+
+What a cloud session can't see: worktrees, uncommitted work and Claude's memory files on your laptop. The notes
+branch is what the two share, so hand over before you switch. The container is temporary: only what is pushed survives.
+
+**Install it for the cloud** by adding the marketplace to your claude.ai account (*Customize → Plugins*), then start
+a new session. A plugin installed on your laptop, or a marketplace named in the repo's settings, is not picked up.
+
 ## Safety net — never leave a destructive move unrecoverable
 
 Relay moves and rewrites the user's own files (adoption pulls a doc into `briefs/`; compaction rewrites
@@ -473,7 +492,7 @@ A brownfield repo often already has commands/skills (a `test-stack` skill, a `co
              "deploy": "deploy-preview",
              "affects": "affected-check",
              "claims": "claims-check",
-             "land": "gh pr edit {pr} --add-label ready-to-land",
+             "land": "gh api -X POST repos/{owner}/{repo}/issues/{pr}/labels -f 'labels[]=ready-to-land'",
              "release": "release" } }
 ```
 - A command that has a hook for its phase **runs the hooked command/skill** at that point.
@@ -559,7 +578,7 @@ stdout); not set prints nothing. It never decides anything. `/ship` reads it *be
 because a queue records the reason against the head commit at dequeue time and each new commit gets a fresh status.
 Example for Mergify, which writes a check run named "Mergify Merge Queue" on the PR's head; it filters by the
 app, not just the name, so another app's look-alike check run is ignored (confirm the slug for your install):
-`gh api "repos/{owner}/{repo}/commits/$(gh pr view {pr} --json headRefOid -q .headRefOid)/check-runs?check_name=Mergify%20Merge%20Queue" --jq '[.check_runs[] | select(.app.slug=="mergify")] | sort_by(.started_at) | last | .output.title // empty'`
+`gh api "repos/{owner}/{repo}/commits/$(gh api repos/{owner}/{repo}/pulls/{pr} --jq .head.sha)/check-runs?check_name=Mergify%20Merge%20Queue" --jq '[.check_runs[] | select(.app.slug=="mergify")] | sort_by(.started_at) | last | .output.title // empty'`
 (`// empty` makes a PR with no queue check run print nothing, not the string `null`.) Mergify's titles also say
 where the PR is: `Dequeued — …` has left the queue; `Waiting for queue conditions to match`, `Running merge queue
 checks` and `Checks deferred — …` are still in it; `Merged via merge queue` is done. After a fix push the head is

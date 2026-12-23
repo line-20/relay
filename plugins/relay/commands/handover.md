@@ -1,7 +1,7 @@
 ---
 description: Generate a cold-start handover for the next phase, commit it where Relay's notes live (main, or state.branch), and print a compact terminal summary
 argument-hint: "[optional focus, e.g. 'health monitoring metering']"
-allowed-tools: Bash(gh pr view:*), Bash(git log:*), Bash(git status:*), Bash(git diff:*), Bash(git branch:*), Bash(git fetch:*), Bash(git read-tree:*), Bash(git add:*), Bash(git write-tree:*), Bash(git commit-tree:*), Bash(git push:*), Bash(git show:*), Bash(git ls-tree:*), Bash(git checkout:*), Bash(git rev-parse:*), Bash(git worktree:*), Bash(date:*), Bash(mkdir:*), Bash(mktemp:*), Bash(rm:*), Bash(ls:*), Bash(python3:*), Bash(sed:*), Bash(cat:*), Bash(cp:*), Bash(find:*), Bash(mv:*), Read, Write, Edit, ExitWorktree
+allowed-tools: Bash(gh pr view:*), Bash(relay-gh.mjs pr view:*), Bash(git log:*), Bash(git status:*), Bash(git diff:*), Bash(git branch:*), Bash(git fetch:*), Bash(git read-tree:*), Bash(git add:*), Bash(git write-tree:*), Bash(git commit-tree:*), Bash(git push:*), Bash(git show:*), Bash(git ls-tree:*), Bash(git checkout:*), Bash(git rev-parse:*), Bash(git worktree:*), Bash(date:*), Bash(mkdir:*), Bash(mktemp:*), Bash(rm:*), Bash(ls:*), Bash(python3:*), Bash(sed:*), Bash(cat:*), Bash(cp:*), Bash(find:*), Bash(mv:*), Read, Write, Edit, ExitWorktree
 ---
 
 ## Usage
@@ -20,6 +20,11 @@ allowed-tools: Bash(gh pr view:*), Bash(git log:*), Bash(git status:*), Bash(git
 > the same thing.
 
 > **Output** ([[conventions]]): honour `verbosity` (a per-call `terse`/`verbose` word in `$ARGUMENTS`, else `relay.config.local.json` `.verbosity`, else `normal`) — at **terse**, emit only STOP-gate questions and the final landing, no narration or intermediate recaps. Honour `audience` (a per-call `plain`/`informed`/`expert` word in `$ARGUMENTS`, else `relay.config.local.json` `.audience`, else unset) — how much depth surfaces in your **terminal** output; it never thins a **written artifact** (brief, report, ADR, handover), which always keeps full depth. `plain` = executive summary: the decisions and what you need from the user, minimal jargon; `informed` = lead with the decisions and what changed, keep the corrections and open questions that need the user, defer exhaustive evidence/`file:line` tables to the artifact; `expert` = full depth in the terminal too; unset ⇒ today’s default (no shaping). Never drop a STOP-gate question or the decision itself. Render every list (candidates / findings / plan rows) as a **GFM markdown table**, never stacked `Field: value` records or ASCII-rule separators; keep cells terse, overflow to numbered footnotes.
+
+> **GitHub calls** go through `relay-gh.mjs` (Relay's `bin/`, on the Bash tool's PATH). It takes `gh`'s own
+> arguments: on a laptop it simply runs `gh`; in a cloud session, where `gh pr`/`gh issue` are refused, it answers
+> over REST. Not on PATH ⇒ `find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay-gh.mjs'`
+> and run that with `node`. Exit `2` means it doesn't support that flag: say so, don't guess around it.
 
 > **Run by the loop.** `/ship` calls this for you (Phase 6) at the end of a shipped session.
 > Invoke it standalone only to hand off **mid-thread** — when you're stopping *without*
@@ -48,7 +53,7 @@ ROOT="$(jq -r '.root // "relay"' relay.config.json 2>/dev/null || echo relay)"
 Before generating anything, make sure you're not handing over mid-flow:
 
 ```bash
-gh pr view --json number,state,reviewDecision,url 2>/dev/null
+relay-gh.mjs pr view --json number,state,reviewDecision,url 2>/dev/null
 ```
 
 - **No PR** (command empty/errors) → fine: a planning handover, or the work is already merged into main. Proceed.
@@ -167,7 +172,7 @@ plugin cache → this repo's own source) and invoke via `python3`:
 ```bash
 SLUG="<track/slug from the handover's item: frontmatter>"
 RH="$(command -v relay_harvest.py 2>/dev/null)"
-[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" -path '*/relay/*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
+[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
 [ -z "$RH" ] && RH="plugins/relay/bin/relay_harvest.py"   # running from Relay's own checkout
 python3 "$RH" emit < <scratch-result.json>
 python3 "$RH" apply --slug "$SLUG" \
@@ -192,7 +197,7 @@ First note the tip you are about to read the board from, and read it at exactly 
 it, so a sibling's change in between is rejected, not overwritten):
 ```bash
 RH="$(command -v relay_harvest.py 2>/dev/null)"
-[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" -path '*/relay/*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
+[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
 [ -z "$RH" ] && RH="plugins/relay/bin/relay_harvest.py"   # running from Relay's own checkout
 python3 "$RH" state tip                                                      # prints {"branch": …, "tip": "<BASE>"}: note it
 python3 "$RH" show --at <BASE> <root>/board.md > /tmp/relay-board-<TS>.md    # the board as of that tip
@@ -214,7 +219,7 @@ Then commit the handover and the edited board onto the notes branch, built on `<
 file, never on the command line:
 ```bash
 RH="$(command -v relay_harvest.py 2>/dev/null)"
-[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" -path '*/relay/*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
+[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
 [ -z "$RH" ] && RH="plugins/relay/bin/relay_harvest.py"   # running from Relay's own checkout
 MSG="$(mktemp)"; printf '%s\n' "docs(handover+board): <TS> — <track/slug>" > "$MSG"
 python3 "$RH" state-commit --base <BASE> --message-file "$MSG" \
@@ -347,6 +352,10 @@ report it and STOP — do NOT auto-delete unrelated work** (a parallel session m
 
 **If the push FAILED, skip the cleanup entirely** — those files are the only copy. Leave
 them, keep the worktree, and the user will commit them.
+
+**In a cloud session (`[ "$CLAUDE_CODE_REMOTE" = true ]`) there is no worktree to release**, so skip the rest of this
+step. Instead check that this branch's commits are pushed (`git log --oneline HEAD --not --remotes` prints nothing) and
+push them if not: the container is temporary, and anything unpushed goes with it. If you can't push, say so.
 
 Then release the worktree. **Worktrees are keyed to the topic, not the slice** — the tree is
 long-lived and the slice-branch inside it rotates, so a merged slice does NOT mean "delete the

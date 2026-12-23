@@ -49,8 +49,9 @@ You have three invocation modes:
   the pattern being documented, and edit the guide file directly.
 
 ## Step 1 — Orient
-1. Get the diff: `gh pr diff <PR>` (or `gh pr diff` for the current
+1. Get the diff: `relay-gh.mjs pr diff <PR>` (or `relay-gh.mjs pr diff` for the current
    branch), or use whatever diff/scope/convention your invocation gave you.
+   (`relay-gh.mjs` is on PATH and takes `gh`'s arguments; it also works in a cloud session, where `gh pr` is refused.)
 2. Read the project's root CLAUDE.md (and the nearest one to the changed
    files) for: the API framework in use, any dedicated API design/style
    guide, the project's error-response format, its pagination/list-query

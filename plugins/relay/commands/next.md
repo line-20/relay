@@ -23,6 +23,11 @@ argument-hint: "[track/theme/slug; or 'verify' (thorough shortlist) / 'audit' (e
 
 > **Output** ([[conventions]]): honour `verbosity` (a per-call `terse`/`verbose` word in `$ARGUMENTS`, else `relay.config.local.json` `.verbosity`, else `normal`) — at **terse**, emit only STOP-gate questions and the final landing, no narration or intermediate recaps. Honour `audience` (a per-call `plain`/`informed`/`expert` word in `$ARGUMENTS`, else `relay.config.local.json` `.audience`, else unset) — how much depth surfaces in your **terminal** output; it never thins a **written artifact** (brief, report, ADR, handover), which always keeps full depth. `plain` = executive summary: the decisions and what you need from the user, minimal jargon; `informed` = lead with the decisions and what changed, keep the corrections and open questions that need the user, defer exhaustive evidence/`file:line` tables to the artifact; `expert` = full depth in the terminal too; unset ⇒ today’s default (no shaping). Never drop a STOP-gate question or the decision itself. Render every list (candidates / findings / plan rows) as a **GFM markdown table**, never stacked `Field: value` records or ASCII-rule separators; keep cells terse, overflow to numbered footnotes.
 
+> **GitHub calls** go through `relay-gh.mjs` (Relay's `bin/`, on the Bash tool's PATH). It takes `gh`'s own
+> arguments: on a laptop it simply runs `gh`; in a cloud session, where `gh pr`/`gh issue` are refused, it answers
+> over REST. Not on PATH ⇒ `find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay-gh.mjs'`
+> and run that with `node`. Exit `2` means it doesn't support that flag: say so, don't guess around it.
+
 Answer one question in plain, simple English: **what's the next best thing to work on?**
 Then, once picked, start it in a worktree.
 
@@ -69,7 +74,7 @@ startable) and Steps 3–6 (rank, present, worktree, start) are shared. What cha
   recommendation is accurate, not just board-deep (**Step 2.9A** replaces Step 3.5). Minutes.
 - **L3 · Audit** — `$ARGUMENTS` contains `audit`, `archive`, `exhaustive`, `compact`, or `full`. A
   **board audit**, not just a recommendation: reconcile **EVERY** startable item against **all
-  sources** — board, briefs, <root>/reviews, handovers, code, and GitHub history (`gh pr`/`gh issue`).
+  sources** — board, briefs, <root>/reviews, handovers, code, and GitHub history (`relay-gh.mjs pr`/`relay-gh.mjs issue`).
   Its primary product is a **dated, committed archival report**; the shortlist falls out as a
   byproduct. It can then **compact the board** — archive shipped briefs, slim Open threads to just
   live work — as a confirmed follow-through (**Step 2.9B step 5**). Can take a long time — that's
@@ -131,7 +136,7 @@ and real token cost — completeness beats speed.
    > Audit board item `<slug>`. Read: (a) its board row(s) in `<root>/board.md`; (b) its full
    > brief/detail doc; (c) every `<root>/reviews/` file that names it; (d) every `<root>/handover/`
    > (incl. `archive/`) that names it; (e) the actual code (`git log`/`git grep`/read files); (f)
-   > GitHub history (`gh pr list --search <slug>`, `gh issue list --search <slug>`, relevant merged
+   > GitHub history (`relay-gh.mjs pr list --search <slug>`, `relay-gh.mjs issue list --search <slug>`, relevant merged
    > PRs). Return STRUCTURED: `{slug, realStatus, boardStatus, startable, blockedOn, staleness:
    > [{source, boardSays, truthIs, evidence}], size, leverage, recommendedNextSlice, evidence:[]}`.
    > Cite every claim (sha / file:line / PR# / handover path). Do not assert without a source.
@@ -248,6 +253,18 @@ Then ask which one — or offer that the user can name a different board item. *
 unless `$ARGUMENTS` already named an exact item slug.
 
 ## Step 4 — On pick: topic-scoped worktree (ALWAYS — never the shared main checkout)
+**In a cloud session (`[ "$CLAUDE_CODE_REMOTE" = true ]`) there is no worktree to make**: the clone belongs to this
+session alone. Do this instead of 1–5 below, then go to Step 4.5:
+- Check for unsaved work, and **STOP and surface it if either prints anything**; never discard it silently:
+   ```
+   git status --porcelain                                         # uncommitted changes
+   git fetch origin main && git log --oneline origin/main..HEAD   # committed-but-unmerged commits
+   ```
+- `git switch -C <branch> --no-track origin/main`. `<branch>` is the branch this session was told to develop on, if it
+  was given one (cloud sessions usually are, and may push nowhere else); otherwise the slice branch. Say which you used.
+
+**Everywhere else:**
+
 Like `/continue`, `/next` **always works in a git worktree**. Do NOT ask worktree-or-main.
 
 **Key the worktree to the topic, not the slice.** A worktree is stable and long-lived; the
@@ -295,7 +312,8 @@ that hasn't landed on `main` yet — the classic parallel-work trap where you bu
 component, or schema a sibling thread is still writing. Relay can see this because every session
 is on the board and on disk.
 
-1. **Gather what the siblings are doing.** From the main checkout: `git worktree list` (sibling
+1. **Gather what the siblings are doing.** (In a cloud session no sibling's worktree is visible: use the board, the
+   handovers and `relay-gh.mjs pr list --json number,title,headRefName,files`.) From the main checkout: `git worktree list` (sibling
    worktrees + branches) and the board's ⚙/🔍 Open-threads rows + their handovers. For each
    sibling that isn't this thread, collect what it's changing — committed (`git -C <path> diff
    --name-only origin/main...HEAD`) **and** uncommitted (`git -C <path> status --porcelain`) plus

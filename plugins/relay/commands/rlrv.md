@@ -27,6 +27,11 @@ argument-hint: "[pr-number] | lean <path or area>   # omit to review the current
 
 > **Output** ([[conventions]]): honour `verbosity` (a per-call `terse`/`verbose` word in `$ARGUMENTS`, else `relay.config.local.json` `.verbosity`, else `normal`) — at **terse**, emit only STOP-gate questions and the final landing, no narration or intermediate recaps. Honour `audience` (a per-call `plain`/`informed`/`expert` word in `$ARGUMENTS`, else `relay.config.local.json` `.audience`, else unset) — how much depth surfaces in your **terminal** output; it never thins a **written artifact** (brief, report, ADR, handover), which always keeps full depth. `plain` = executive summary: the decisions and what you need from the user, minimal jargon; `informed` = lead with the decisions and what changed, keep the corrections and open questions that need the user, defer exhaustive evidence/`file:line` tables to the artifact; `expert` = full depth in the terminal too; unset ⇒ today’s default (no shaping). Never drop a STOP-gate question or the decision itself. Render every list (candidates / findings / plan rows) as a **GFM markdown table**, never stacked `Field: value` records or ASCII-rule separators; keep cells terse, overflow to numbered footnotes.
 
+> **GitHub calls** go through `relay-gh.mjs` (Relay's `bin/`, on the Bash tool's PATH). It takes `gh`'s own
+> arguments: on a laptop it simply runs `gh`; in a cloud session, where `gh pr`/`gh issue` are refused, it answers
+> over REST. Not on PATH ⇒ `find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay-gh.mjs'`
+> and run that with `node`. Exit `2` means it doesn't support that flag: say so, don't guess around it.
+
 > **Run by the loop.** `/ship` calls this for you (Phase 3). Invoke it standalone only when
 > you want a review *without* the rest of the ship loop — e.g. a review pass mid-thread.
 
@@ -89,7 +94,7 @@ everywhere `$PR` appears below).
 
 ## Step 1 — Classify the diff
 Get a diffstat before invoking any subagent:
-- With a PR number: `gh pr diff $PR | git apply --stat`
+- With a PR number: `relay-gh.mjs pr diff $PR | git apply --stat`
 - Current branch: `git diff main...HEAD --stat`
 
 **Docs-only short-circuit**: if every changed file is a non-code file (`*.md`, `*.mdx`,

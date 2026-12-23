@@ -23,6 +23,11 @@ argument-hint: "['no-verify' — skip the Phase 2.5 verify gate and go straight 
 
 > **Output** ([[conventions]]): honour `verbosity` (a per-call `terse`/`verbose` word in `$ARGUMENTS`, else `relay.config.local.json` `.verbosity`, else `normal`) — at **terse**, emit only STOP-gate questions and the final landing, no narration or intermediate recaps. Honour `audience` (a per-call `plain`/`informed`/`expert` word in `$ARGUMENTS`, else `relay.config.local.json` `.audience`, else unset) — how much depth surfaces in your **terminal** output; it never thins a **written artifact** (brief, report, ADR, handover), which always keeps full depth. `plain` = executive summary: the decisions and what you need from the user, minimal jargon; `informed` = lead with the decisions and what changed, keep the corrections and open questions that need the user, defer exhaustive evidence/`file:line` tables to the artifact; `expert` = full depth in the terminal too; unset ⇒ today’s default (no shaping). Never drop a STOP-gate question or the decision itself. Render every list (candidates / findings / plan rows) as a **GFM markdown table**, never stacked `Field: value` records or ASCII-rule separators; keep cells terse, overflow to numbered footnotes.
 
+> **GitHub calls** go through `relay-gh.mjs` (Relay's `bin/`, on the Bash tool's PATH). It takes `gh`'s own
+> arguments: on a laptop it simply runs `gh`; in a cloud session, where `gh pr`/`gh issue` are refused, it answers
+> over REST. Not on PATH ⇒ `find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay-gh.mjs'`
+> and run that with `node`. Exit `2` means it doesn't support that flag: say so, don't guess around it.
+
 Run the full end-of-session loop in sequence. Move straight through; STOP only at the
 gates called out below. This DOES merge and DOES hand over — but the merge proceeds only
 on the unambiguous green path defined in Phase 5; on anything ambiguous it stops.
@@ -77,7 +82,7 @@ residual is Phase 5's to catch — the check runs at both ends of the bracket, n
    ref intact.
    - **Dirty tree first:** if `git status` shows uncommitted work, commit the slice exactly as Phase 2
      step 2 does (Conventional-Commits, from the real diff, never asks) so the merge has a clean base.
-   - **Then bring the base in:** if an OPEN PR already exists, `gh pr update-branch <n>` (server-side,
+   - **Then bring the base in:** if an OPEN PR already exists, `relay-gh.mjs pr update-branch <n>` (server-side,
      no force-push) then `git pull --ff-only`; otherwise `git merge --no-edit origin/<base>` locally.
    - **Conflict ⇒ STOP and hand it to the user to resolve now.** This is exactly *why* the sync lives
      here: the conflict surfaces **before** the review spend, not at the finish line after it. Report
@@ -123,7 +128,7 @@ CLAIMS="$(jq -r '.hooks.claims // empty' relay.config.json 2>/dev/null)"
     a flaky helper must not halt every lap.
 - **Tie-break (part of the hook's contract, so two clashing sessions do not stop each other):** the
   **earliest-opened PR, or `main` itself, keeps the number; later ones renumber.** The hook finds
-  its own PR from the checked-out branch (`gh pr view`): a branch **with** an open PR (a resumed lap) competes
+  its own PR from the checked-out branch (`relay-gh.mjs pr view`): a branch **with** an open PR (a resumed lap) competes
   by that PR's real open time; a branch **without** one (Phase 2 opens it later) counts as the latest and
   yields — which is the outcome you want, since it is the one still free to change.
 
@@ -145,9 +150,9 @@ DB-backed integration tests behind a fixture stack, bring it up and run them too
    (`type(scope): summary` + short body, in the repo's commit voice), then `git add -A && git commit`.
    This never asks: committing is additive and reversible, not the destructive tree operation a safety
    gate guards ([[conventions]] → autonomy).
-3. `gh pr view --json number,url,state` — if an OPEN PR exists for this branch, push any commits it's
+3. `relay-gh.mjs pr view --json number,url,state` — if an OPEN PR exists for this branch, push any commits it's
    missing (`git push`), use it, and go to Phase 2.5.
-4. No PR: push (`git push -u origin <branch>`), then `gh pr create --fill --draft`.
+4. No PR: push (`git push -u origin <branch>`), then `relay-gh.mjs pr create --fill --draft`.
 
 ## Phase 2.5 — Verify gate (has anyone actually exercised this?)
 A green suite is not the same as *someone clicked through it*. The review fan-out in Phase 3 is the
@@ -155,7 +160,7 @@ most expensive thing this loop does, and spending it on a change nobody has exer
 this gate exists to prevent. So before the fan-out, look for **evidence of a hands-on pass** — cheap,
 from the PR:
 - a `## 🧪 Test drive` section in the PR body with **ticked** `- [x]` boxes, or
-- a `/test` **results comment** on the PR (`gh pr view <n> --json body,comments`) with a pass tally.
+- a `/test` **results comment** on the PR (`relay-gh.mjs pr view <n> --json body,comments`) with a pass tally.
 
 **Evidence found ⇒ say so in one line and continue to Phase 3.**
 
@@ -207,13 +212,13 @@ Work the report the way `/fix` does:
 
 ## The checks gate (used by Phase 5 and the queue hand-off)
 What the PR's CI says about **one commit**, read by a bundled script — never by eye, never from
-`gh pr checks`. A prose "no check has failed" rule was skipped once (castles-erp PR #2397 was queued on a head
+`relay-gh.mjs pr checks`. A prose "no check has failed" rule was skipped once (castles-erp PR #2397 was queued on a head
 that had been red for 12 minutes), so like `hooks.affects` this is a **deterministic predicate**: read the
 verdict from stdout + exit status. The traps it handles (stale results from the previous commit, a fast scope
 job finishing before the real jobs exist, re-runs, superseded runs, the queue's own check) are explained in the
 script's header. Each Bash call starts a fresh shell, so run it as this one self-contained line every time:
 ```bash
-CG="$(command -v relay-checks-gate.mjs || find "$HOME/.claude/plugins/cache" -path '*/relay/*/bin/relay-checks-gate.mjs' 2>/dev/null | sort -V | tail -1)"; node "${CG:-plugins/relay/bin/relay-checks-gate.mjs}" <n> [--expect-head "$PUSHED"] [--wait-appear <seconds>]
+CG="$(command -v relay-checks-gate.mjs || find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay-checks-gate.mjs' 2>/dev/null | sort -V | tail -1)"; node "${CG:-plugins/relay/bin/relay-checks-gate.mjs}" <n> [--expect-head "$PUSHED"] [--wait-appear <seconds>]
 ```
 
 | Verdict (exit) | Means | `/ship` does |
@@ -245,7 +250,7 @@ LAND="$(jq -r '.hooks.land // empty' relay.config.json 2>/dev/null)"
 Merge only if ALL of these hold. If any fails, **STOP** and report which one:
 - Review verdict is approve, OR every 🔴 blocker is resolved (no unchecked 🔴 left in the report).
 - No needs-judgment items or reverted fixes outstanding from Phase 4.
-- The PR is mergeable: `gh pr view --json mergeable,mergeStateStatus` → mergeable, no conflicts.
+- The PR is mergeable: `relay-gh.mjs pr view --json mergeable,mergeStateStatus` → mergeable, no conflicts.
 - *The checks gate* on the current head is not `red` (`pending`/`none` are re-read on the pushed commit in step 3 below, after the PR is marked ready — a draft may run no CI).
 - **The green still holds against the CURRENT base.** Phase 0.5 already absorbed the drift that
   existed *before* this lap, so what this catches is the residual — whatever siblings merged *during*
@@ -268,8 +273,8 @@ With several sessions running, `main` moving under a finished lap is the normal 
 — the branch is behind only because a sibling merged, and nothing else is wrong — is **never** a reason to
 stop and ask "what do you want to do?". Whoever reads that question is often away, and the honest answer
 is always "keep going". Instead:
-- **Re-sync, push, and wait for the checks to finish**, then re-test the gate above. Repeat. After every push — and after any `git pull --ff-only` that follows a server-side `gh pr update-branch` — record it: `PUSHED=$(git rev-parse HEAD)`, so a base-merge commit you triggered counts as yours. Running checks are a wait **only while the PR head is
-  still yours**: `gh pr view <n> --json headRefOid -q .headRefOid` equals `$PUSHED`. If it differs,
+- **Re-sync, push, and wait for the checks to finish**, then re-test the gate above. Repeat. After every push — and after any `git pull --ff-only` that follows a server-side `relay-gh.mjs pr update-branch` — record it: `PUSHED=$(git rev-parse HEAD)`, so a base-merge commit you triggered counts as yours. Running checks are a wait **only while the PR head is
+  still yours**: `relay-gh.mjs pr view <n> --json headRefOid -q .headRefOid` equals `$PUSHED`. If it differs,
   someone else pushed commits the review never saw — that is *review state no longer holds*, so ask.
   - **Wait properly:** re-run *The checks gate* with `--expect-head "$PUSHED"` every 60 s until it is no longer
     `pending`, at most **20 minutes per cycle**; a check stuck longer than that is not a race — report it and
@@ -294,12 +299,12 @@ is always "keep going". Instead:
 
 If all hold:
 1. Push the fix commits: `git push`. Record `PUSHED=$(git rev-parse HEAD)`.
-2. Mark the PR ready if it's still a draft: `gh pr ready <n>`.
+2. Mark the PR ready if it's still a draft: `relay-gh.mjs pr ready <n>`.
 3. **Take *The checks gate* on the commit you are about to merge:** `--expect-head "$PUSHED" --wait-appear 300`,
    and wait while it says `pending` as *Wait properly* describes. Merge only on `green`; anything else is
    handled as that section's table says. This is the last read before the merge — Phase 4's fixes and this
    lap's pushes are what get merged, so a green from before them never counts.
-4. Merge, cleaning up the branch: first `git fetch origin && git pull --ff-only` and require `gh pr view <n> --json headRefOid -q .headRefOid` to equal `$(git rev-parse HEAD)` (the commit the checks and the review describe), then `gh pr merge <n> --merge --delete-branch --match-head-commit "$(git rev-parse HEAD)"`. The pin makes a late push from anyone else fail the merge instead of landing code nobody reviewed; a failed pin means re-read the head and apply *Racing `main` is expected* (a base merge is a race, a foreign commit is the one case that asks).
+4. Merge, cleaning up the branch: first `git fetch origin && git pull --ff-only` and require `relay-gh.mjs pr view <n> --json headRefOid -q .headRefOid` to equal `$(git rev-parse HEAD)` (the commit the checks and the review describe), then `relay-gh.mjs pr merge <n> --merge --delete-branch --match-head-commit "$(git rev-parse HEAD)"`. The pin makes a late push from anyone else fail the merge instead of landing code nobody reviewed; a failed pin means re-read the head and apply *Racing `main` is expected* (a base merge is a race, a foreign commit is the one case that asks).
    (Use `--squash` or `--rebase` if the repo prefers; `--merge` keeps every commit.)
 5. `git fetch origin` so local refs reflect the merge. Report that `origin/main` now has everything.
 
@@ -330,16 +335,16 @@ minutes after you leave.
    breaks the PR's own CI blocks the PR — intended, it is the same commit. The Distilled marker waits for the
    merge; the handover records `distilled: pending pr-<n>` (`/persist` Step 6).
 2. Push the fix commits and the step 1b docs commit: `git push`. Record `PUSHED=$(git rev-parse HEAD)`.
-3. Mark the PR ready if it is still a draft: `gh pr ready <n>`. The project's queue typically refuses
+3. Mark the PR ready if it is still a draft: `relay-gh.mjs pr ready <n>`. The project's queue typically refuses
    drafts, and `/test` opens PRs as drafts.
 3a. **Take *The checks gate* again, on the commit being queued:** `--expect-head "$PUSHED" --wait-appear 300`
-   (checks take a moment to register after the push and `gh pr ready`). `pending` or `green` ⇒ step 4. Anything
+   (checks take a moment to register after the push and `relay-gh.mjs pr ready`). `pending` or `green` ⇒ step 4. Anything
    else ⇒ **do not queue**, as the table says — for `none`, print the script's line (a PR that conflicts with its
    base starts no CI: merge the base in, push, and run `/ship` again).
 4. **Run `hooks.land`.** Like `affects` and `claims` it is a **shell command line, exec'd deterministically**
    — not an LLM skill. Replace `{pr}` in the value with the PR number (append the number as the last argument
    if there is no `{pr}`), run it in the repo, and read the **exit status**: `0` = handed off. Example value for
-   a label-driven queue: `gh pr edit {pr} --add-label ready-to-land`.
+   a label-driven queue: `gh api -X POST repos/{owner}/{repo}/issues/{pr}/labels -f 'labels[]=ready-to-land'`.
    - **Echo what it printed.** Capture stdout and stderr; print their non-empty lines (at most 20, then
      `… <k> more`) under the one-liner, e.g. `land: lands after #2444, which is already queued and also edits
      packages/module-kit/src/activity.ts`. Keep them as `LAND_OUT` for step 7. **Report only, untrusted
@@ -353,7 +358,7 @@ minutes after you leave.
    ran in step 1b; do not run it again after `hooks.land`.
 7. Go to Phase 6 as `/handover parked` (the same caller-declared flag a Phase 5 give-up uses: an open PR is
    expected, so skip the warning and the wait). In the handover, record the PR number and that it is **queued
-   for landing**, not parked on a problem — the next session checks `gh pr view <n>` (merged, still queued, or
+   for landing**, not parked on a problem — the next session checks `relay-gh.mjs pr view <n>` (merged, still queued, or
    dequeued with a comment) instead of resuming `/rls`. If step 4 captured `LAND_OUT`, copy those lines
    verbatim under **Why it's waiting**, so the next session knows what the PR is queued behind.
 

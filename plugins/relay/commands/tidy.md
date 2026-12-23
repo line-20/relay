@@ -80,7 +80,7 @@ copy of `<root>/` may be a frozen leftover**. Read and edit a snapshot of the re
 is a fresh shell, so note the two values this prints (`dir`, `base`) and reuse them literally in later steps:
 ```bash
 RH="$(command -v relay_harvest.py 2>/dev/null)"
-[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" -path '*/relay/*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
+[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
 [ -z "$RH" ] && RH="plugins/relay/bin/relay_harvest.py"   # running from Relay's own checkout
 NOTES="$(mktemp -d)"
 python3 "$RH" state snapshot --out "$NOTES"      # prints {"dir": ..., "base": "<tip>", ...}: note both
@@ -156,7 +156,7 @@ is built on exactly that tip, a sibling push that landed mid-run makes the call 
 being overwritten, and the loop below takes a **fresh snapshot and re-applies the moves to it**:
 ```bash
 RH="$(command -v relay_harvest.py 2>/dev/null)"
-[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" -path '*/relay/*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
+[ -z "$RH" ] && RH="$(find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay_harvest.py' 2>/dev/null | sort -V | tail -1)"
 [ -z "$RH" ] && RH="plugins/relay/bin/relay_harvest.py"   # running from Relay's own checkout
 MSG="$(mktemp)"; printf '%s\n' "chore(tidy): prune/trim <counts>" > "$MSG"
 python3 "$RH" state-commit --sync-dir <dir> --message-file "$MSG"

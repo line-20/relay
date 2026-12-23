@@ -163,7 +163,12 @@ const f = JSON.parse(fs.readFileSync(path.join(dir, 'fixture.json'), 'utf8'));
 const a = process.argv.slice(2);
 fs.appendFileSync(path.join(dir, 'calls.log'), a.join(' ') + '\\n');
 if (f.fail) { process.stderr.write('gh: HTTP 502\\n'); process.exit(1); }
-const lines = xs => process.stdout.write(xs.map(x => JSON.stringify(x)).join('\\n') + (xs.length ? '\\n' : ''));
+// One page of a list, as the gate's jq filter prints it: the page's size, then one item per line.
+const lines = xs => {
+  const page = Number(/[?&]page=(\\d+)/.exec(a.join(' '))[1]);
+  const part = xs.slice((page - 1) * 100, page * 100);
+  process.stdout.write([part.length, ...part].map(x => JSON.stringify(x)).join('\\n') + '\\n');
+};
 if (a[0] === 'pr') {
   if (f.prSeq) {
     const n = (fs.existsSync(path.join(dir, 'n')) ? Number(fs.readFileSync(path.join(dir, 'n'), 'utf8')) : 0);
@@ -172,7 +177,8 @@ if (a[0] === 'pr') {
   } else process.stdout.write(f.prRaw ?? JSON.stringify(f.pr));
 } else if (a[0] === 'api') {
   const url = a.find(x => x.startsWith('repos/'));
-  if (url.includes('/check-runs')) lines(f.checkRuns || []);
+  if (/\\/pulls\\/\\d+$/.test(url)) process.stdout.write(JSON.stringify(f.restPr));
+  else if (url.includes('/check-runs')) lines(f.checkRuns || []);
   else if (url.includes('/status')) lines(f.statuses || []);
   else lines(f.runs || []);
 } else if (a[0] === 'run') process.stdout.write((f.logs || {})[a[a.indexOf('--job') + 1]] || '');
@@ -181,10 +187,10 @@ if (a[0] === 'pr') {
 }
 const SHA = 'a'.repeat(40), SHA2 = 'b'.repeat(40);
 const pr = (extra = {}) => ({ headRefOid: SHA, isDraft: false, mergeable: 'MERGEABLE', ...extra });
-function gate(fixture, args = ['57']) {
+function gate(fixture, args = ['57'], ghMode = 'gh') {
   const dir = fakeGh(fixture);
   const r = spawnSync(process.execPath, [GATE, ...args], {
-    encoding: 'utf8', env: { ...process.env, PATH: `${dir}${path.delimiter}${process.env.PATH}`, RELAY_CHECKS_GATE_POLL_MS: '20' },
+    encoding: 'utf8', env: { ...process.env, PATH: `${dir}${path.delimiter}${process.env.PATH}`, RELAY_CHECKS_GATE_POLL_MS: '20', RELAY_GH_MODE: ghMode, GH_REPO: 'o/r' },
   });
   return { code: r.status, out: r.stdout, calls: fs.existsSync(path.join(dir, 'calls.log')) ? fs.readFileSync(path.join(dir, 'calls.log'), 'utf8') : '' };
 }
@@ -261,4 +267,18 @@ test('script: bad arguments → exit 2 with usage, and gh is never called', () =
   assert.equal(r.code, EXIT.error);
   assert.match(r.out, /^Usage: /);
   assert.equal(r.calls, '');
+});
+
+test('script: a red check beyond the first page of 100 is still red', () => {
+  const many = Array.from({ length: 120 }, (_, i) => run(`Job ${i}`, i === 110 ? 'failure' : 'success', { app: 'other' }));
+  const r = gate({ pr: pr(), checkRuns: many });
+  assert.equal(r.code, EXIT.red);
+  assert.match(r.out, /^red: Job 110 /m);
+});
+
+test('script: in a cloud session it reads the PR over REST and never calls `gh pr`', () => {
+  const restPr = { number: 57, state: 'open', draft: false, mergeable: true, head: { sha: SHA, ref: 'x' }, base: { ref: 'main' } };
+  const r = gate({ restPr, checkRuns: [run('Tests', 'success')] }, ['57'], 'rest');
+  assert.equal(r.code, EXIT.green);
+  assert.doesNotMatch(r.calls, /^pr /m);
 });

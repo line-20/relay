@@ -22,6 +22,11 @@ argument-hint: "[what to wait for: a PR number (#434), a board item (track/slug)
 
 > **Output** ([[conventions]]): honour `verbosity` (a per-call `terse`/`verbose` word in `$ARGUMENTS`, else `relay.config.local.json` `.verbosity`, else `normal`) — at **terse**, emit only STOP-gate questions and the final landing, no narration or intermediate recaps. Honour `audience` (a per-call `plain`/`informed`/`expert` word in `$ARGUMENTS`, else `relay.config.local.json` `.audience`, else unset) — how much depth surfaces in your **terminal** output; it never thins a **written artifact** (brief, report, ADR, handover), which always keeps full depth. `plain` = executive summary: the decisions and what you need from the user, minimal jargon; `informed` = lead with the decisions and what changed, keep the corrections and open questions that need the user, defer exhaustive evidence/`file:line` tables to the artifact; `expert` = full depth in the terminal too; unset ⇒ today’s default (no shaping). Never drop a STOP-gate question or the decision itself. Render every list (candidates / findings / plan rows) as a **GFM markdown table**, never stacked `Field: value` records or ASCII-rule separators; keep cells terse, overflow to numbered footnotes.
 
+> **GitHub calls** go through `relay-gh.mjs` (Relay's `bin/`, on the Bash tool's PATH). It takes `gh`'s own
+> arguments: on a laptop it simply runs `gh`; in a cloud session, where `gh pr`/`gh issue` are refused, it answers
+> over REST. Not on PATH ⇒ `find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay-gh.mjs'`
+> and run that with `node`. Exit `2` means it doesn't support that flag: say so, don't guess around it.
+
 You've hit a dependency: this thread can't sensibly go further until something *another* session
 is doing lands on `main`. Rather than sit and poll, or forget and build on sand, `/watch` parks
 this thread, watches the dependency in the background, and **auto-resumes** the moment it lands.
@@ -36,7 +41,7 @@ this thread, watches the dependency in the background, and **auto-resumes** the 
 ## Step 1 — Resolve the dependency and its "landed" signal
 Work out *what* you're waiting for and *how you'll know it landed* — pick by what `$ARGUMENTS`
 looks like:
-- **A PR number** (`#434` / `434`) → landed when `gh pr view <n> --json state,mergedAt` reports
+- **A PR number** (`#434` / `434`) → landed when `relay-gh.mjs pr view <n> --json state,mergedAt` reports
   **MERGED**.
 - **A board item** (`track/slug`) → landed when that item's row on `<root>/board.md` (on
   `origin/main`) reaches **✅ / done**. **This is the signal to prefer when no PR exists yet** —

@@ -62,8 +62,9 @@ The review below is written for a diff; adapt it:
    has no verdict, and you never edit the code you audit.
 
 ## Step 1 — Orient
-1. Get the diff: `gh pr diff <PR>` (or `gh pr diff` for the current branch), or use
+1. Get the diff: `relay-gh.mjs pr diff <PR>` (or `relay-gh.mjs pr diff` for the current branch), or use
    whatever diff/scope your invocation gave you.
+   (`relay-gh.mjs` is on PATH and takes `gh`'s arguments; it also works in a cloud session, where `gh pr` is refused.)
 2. Skip generated files, lockfiles, snapshots, and fixtures — judge hand-written code.
 3. For each non-trivial addition, ask what the change is *for*, then look for what
    already does part or all of it.

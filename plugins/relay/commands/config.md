@@ -85,7 +85,7 @@ Only if the user opted in above. **Offer only what this repo shows evidence for*
   to ask. Absent ⇒ no check. **Include `hooks.land`** only if the repo already runs a merge queue (a `.mergify.yml`, a GitHub
   merge-queue rule, a queue bot) *and* people run several sessions at once — it is how `/ship` hands a finished PR to that
   queue instead of waiting on CI and merging itself. The project names the command (for a label-driven queue, e.g.
-  `gh pr edit {pr} --add-label ready-to-land`); never offer it for a repo with no queue. Absent ⇒ `/ship` merges as before.
+  `gh api -X POST repos/{owner}/{repo}/issues/{pr}/labels -f 'labels[]=ready-to-land'`, which also works in a cloud session, where `gh pr` is refused); never offer it for a repo with no queue. Absent ⇒ `/ship` merges as before.
   **Include `state.branch`** under the same condition (a merge queue *and* several sessions): it moves Relay's own
   notes (board, handovers, checkpoints) off `main` so every `/handover` stops moving `main` under the queue. Offer
   the order and never skip a step: land the setting on `main` first, then run `relay_harvest.py state init`
