@@ -212,7 +212,13 @@ thread's item (`item:` slug from the frontmatter):
   *different* live session is actively on it — never your own, which you're ending;
   Owner = your own branch reads to `/continue` as "occupied" and blocks the pickup.
   Add the row if the item is new; if the item is now **done**, remove it from Open
-  threads and move it to its track's ✅ Done line.
+  threads and add it to its track's ✅ Done line (a board with no **Tracks** section keeps no
+  done lines: just drop the row, git and this handover hold the record).
+- **One line per item.** `Detail` = what it is + what's next, **about 20 words**, plus links to its
+  brief/notes. **Replace** the old text, never append to it: no PR history, review results or slice
+  logs. That story belongs in the handover you just wrote, or in the brief. If the board links a
+  **loose-ends** file, small leftovers of a shipped item go there as one line instead of a row; if
+  it links an **icebox**, 💡 ideas go there.
 - Keep edits minimal and surgical — one thread, one item.
 
 Then commit the handover and the edited board onto the notes branch, built on `<BASE>`. The message goes in a
@@ -226,7 +232,8 @@ python3 "$RH" state-commit --base <BASE> --message-file "$MSG" \
   --add "<root>/handover/next-<TS>.md" --put <root>/board.md /tmp/relay-board-<TS>.md
 echo "exit: $?"; rm -f "$MSG" /tmp/relay-board-<TS>.md
 ```
-It prints a JSON status (`status`, `branch`, `sha`, `reason`). Exit codes:
+It prints a JSON status (`status`, `branch`, `sha`, `reason`). If it lists `long_rows`, a row you wrote is a
+story: check the full text is in the handover or brief, shorten the row, and commit again. Exit codes:
 - `0` pushed (or nothing to commit).
 - `1` the notes branch moved since you read it, or the remote is unreachable. Go back to `state tip`, re-read the
   board, **re-apply your one row to the fresh copy** and commit again (up to 3 attempts); then STOP and say so —
@@ -261,7 +268,8 @@ TRIM_OP="$(jq -r '.tidy.ops.trim // "unset"' relay.config.json 2>/dev/null || ec
 
 **TRIM — the done rows, gated by level.** Apply `/tidy`'s TRIM rule exactly (it is canonical there,
 Step 4): a ✅ row leaves *Open threads* and collapses to a one-line `✅ Done: <slug>` entry on its
-track, while a **near-done tail** — shipped with one loose end — **stays** an Open-threads row. Every
+track (dropped outright on a board with no Tracks section), while a **near-done tail** — shipped with
+one loose end — **stays** an Open-threads row, or moves to the loose-ends file if the board links one. Every
 KEEP-live guard still applies: never touch a row whose topic is owned by a live worktree, is ⚙/🔍,
 is locked, or is still open/queued. What the level decides is only whether you **apply** or **say**:
 

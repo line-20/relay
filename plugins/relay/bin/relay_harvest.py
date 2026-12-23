@@ -720,7 +720,14 @@ def state_commit(repo_root, message, add=(), put=(), remove=(), moves=(), sync_d
         return _result("error", branch, "commit-tree failed: " + (commit.stderr.strip().splitlines() or ["unknown"])[-1])
     sha = commit.stdout.strip()
     ok, reason = _push(top, remote, sha, branch)
-    return _result("pushed" if ok else "rejected", branch, reason, sha=sha, ignored=ignored)
+    extra = {}
+    if ok and board in touched + [r for r, _ in puts]:
+        texts = [_run_git(["show", f"{c}:{board}"], top) for c in (parent, sha)]
+        if texts[1].returncode == 0:
+            long_rows = long_board_rows(texts[0].stdout if texts[0].returncode == 0 else "", texts[1].stdout)
+            if long_rows:
+                extra["long_rows"] = long_rows   # a hint, never a refusal: the notes are safe either way
+    return _result("pushed" if ok else "rejected", branch, reason, sha=sha, ignored=ignored, **extra)
 
 
 def state_init(repo_root, branch="relay-notes", remote="origin"):
@@ -1118,6 +1125,30 @@ def _board_cells(line):
         return None  # partial/malformed row — fail safe (caller skips)
     item, status, owner, handover = parts[0], parts[1], parts[2], parts[3]
     return {"item": item, "status": status, "owner": owner, "handover": handover}
+
+
+LONG_ROW_WORDS = 30   # the prose asks for about 20; the check only speaks up when a row is clearly a story
+
+
+def _detail_words(line):
+    """Visible words in a row's Detail cell: hidden comments don't count and a link counts as its text."""
+    detail = " ".join(line.strip().strip("|").split("|")[4:])
+    detail = re.sub(r"<!--.*?-->", " ", detail)
+    detail = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", detail)
+    return len(re.findall(r"\S*\w\S*", detail))
+
+
+def long_board_rows(old_text, new_text):
+    """Rows this edit adds or changes whose Detail is over LONG_ROW_WORDS, as [{"item", "words"}]. Rows that were
+    already long and are untouched are not this writer's doing, so they are not reported."""
+    before = set(old_text.splitlines())
+    out = []
+    for line in new_text.splitlines():
+        cells = None if line in before else _board_cells(line)
+        slug = _slug_from_item_cell(cells["item"]) if cells else None
+        if slug and _detail_words(line) > LONG_ROW_WORDS:
+            out.append({"item": slug, "words": _detail_words(line)})
+    return out
 
 
 def _slug_from_item_cell(cell):

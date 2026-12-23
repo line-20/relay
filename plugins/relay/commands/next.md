@@ -87,7 +87,10 @@ Do NOT sweep `<root>/briefs/` blindly — the board already distils them.
 1. Resolve the runtime (`$RH`, as in `/continue` Step 1); it refreshes and reads the notes from `main`, or from
    `state.branch` when the project sets one.
 2. Read it: `python3 "$RH" show <root>/board.md`. The **Open threads** table and the
-   **Tracks** section are the source of truth for what exists and its status.
+   **Tracks** section are the source of truth for what exists and its status. No Tracks section? The track is
+   the slug's part before the `/`. If the board links an **icebox** file, its 💡 ideas live there: read it only
+   when the board leaves fewer than 5 startable items, or the user asks for ideas. A picked idea moves to the
+   board as 🔜.
 3. Glyphs: 💡 idea (icebox) · 🔜 next (queued) · ⚙ in-progress · 🔍 in-review · ⏸ parked · ✅ done.
 
 ## Step 2 — Filter to what's actually startable
@@ -156,10 +159,11 @@ on that finding. This is the goal: shrink the board back to a short "what's stil
 Present a **compaction plan** and, only on explicit go-ahead, apply it in **one confirmed pass**:
 - **Archive shipped briefs.** For each ✅ item the audit *verified as actually shipped*, move its
   brief `<root>/briefs/<slug>.md` → `<root>/archive/`, and drop its row from the **Open threads**
-  table, leaving a one-line ✅ trace on its track's Done line. Never a silent delete — the full
+  table, leaving a one-line ✅ trace on its track's Done line (if the board has Tracks). Never a silent delete — the full
   record lives in git + the committed report.
 - **A ✅-claimed row the code contradicts does NOT get archived** — it stays put and goes in the
   Drift ledger instead. Only verified-shipped items leave the board.
+- **Shorten long rows.** Move a row's story into its brief and leave one line of about 20 words.
 - **Result:** Open threads holds only 🔜 / ⚙ / 🔍 / ⏸ + the strongest 💡 — the short open list.
 - **Write discipline:** offer, don't auto-write; **one atomic pass**; the board is shared. Commit
   the board edit + brief moves **together, on the notes branch**: take `python3 "$RH" state snapshot --out "$(mktemp -d)"`

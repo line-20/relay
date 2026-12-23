@@ -125,10 +125,12 @@ only the shared notes in the snapshot.
   over-retention reviews into `<dir>/<root>/reviews/archive/`. Nothing is deleted; git keeps full history. (This is the canonical
   home of `/handover` Step 4.5's archival logic.)
 - **TRIM** — remove each done row from *Open threads* and collapse it to a one-line `✅ Done: <slug>`
-  entry on its track (the `/next` compaction shape). A **near-done tail** (shipped, one loose end) is
-  **not** trimmed away — it **stays an Open-threads row** (🔜/⏸) linking back to its source brief, so
-  the board remains the single tracker (no separate residue file). (This is also the canonical home of
-  `/handover` Step 4.5's per-lap trim.)
+  entry on its track (the `/next` compaction shape); on a board with no **Tracks** section, just drop it.
+  A **near-done tail** (shipped, one loose end) is **not** trimmed away — it **stays an Open-threads row**
+  (🔜/⏸) linking back to its source brief, or, when the board links a **loose-ends** file, becomes one line
+  there. (This is also the canonical home of `/handover` Step 4.5's per-lap trim.)
+- **SHORTEN** (report-only) — list rows whose `Detail` runs well past one line (about 20 words). Offer to
+  move the full text into the item's brief and leave one line; never drop text that isn't saved elsewhere.
 - **MERGE** (approved) — fold the same-unit briefs into one, de-duplicating overlap while **preserving
   all content**, then rewrite every inbound link (Step 4.5) and archive the emptied file.
 - **COMPACT** — Relay's board keeps "done" as terse inline `✅ Done:` lines, so there's no growing

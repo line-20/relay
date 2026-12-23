@@ -1406,6 +1406,23 @@ class StateWritersTest(StateFixture):
         with self.assertRaises(rh.HarvestError):
             rh.state_commit(self.repo, "m", add=[board])
 
+    def test_a_long_board_row_is_landed_but_named(self):
+        self._turn_on()
+        board = f"{self.ROOT}/board.md"
+        story = " ".join(["word"] * 60)
+        def put(add):
+            tip = rh.state_tip(self.repo)["tip"]
+            text = rh.read_note(self.repo, board, at=tip) + add
+            return rh.state_commit(self.repo, "m", base=tip, put=[(board, self._scratch(text))])
+        short = put("| `a/short` | 🔜 | — | — | What it is, what is next · [the brief](briefs/a-very/long/path.md) "
+                    f"<!-- {story} --> |\n")
+        self.assertEqual(short["status"], "pushed"); self.assertNotIn("long_rows", short)
+        long = put(f"| `a/long` | 🔜 | — | — | {story} |\n")
+        self.assertEqual(long["status"], "pushed")                       # a hint, never a refusal
+        self.assertEqual(long["long_rows"], [{"item": "a/long", "words": 60}])
+        later = put("| `a/other` | 🔜 | — | — | short |\n")
+        self.assertNotIn("long_rows", later)                             # an untouched long row is not re-reported
+
     def test_a_sibling_edit_between_read_and_commit_is_rejected_not_overwritten(self):
         self._turn_on()
         board = f"{self.ROOT}/board.md"

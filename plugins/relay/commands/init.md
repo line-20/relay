@@ -167,7 +167,8 @@ Use this shape:
 # Board
 
 The front door. **Open threads** is the source of truth for what's in flight — never
-"newest handover wins". Each item has a stable `track/slug`. Detail lives in
+"newest handover wins". Each item has a stable `track/slug` and **one line** here (about
+20 words): what it is and what's next. The story lives in its handover,
 `<root>/roadmap.md` and per-item briefs under `<root>/briefs/`.
 
 Status glyphs: 💡 idea (icebox) · 🔜 next (queued) · ⚙ in-progress · 🔍 in-review · ⏸ parked · ✅ done
@@ -176,7 +177,7 @@ Status glyphs: 💡 idea (icebox) · 🔜 next (queued) · ⚙ in-progress · �
 
 | Item | Status | Owner | Latest handover | Detail |
 |---|---|---|---|---|
-| `<track>/<slug>` | 🔜 | — | — | `<root>/briefs/<slug>.md` |
+| `<track>/<slug>` | 🔜 | — | — | <one line> · `<root>/briefs/<slug>.md` |
 
 > `Owner` = the live branch/worktree actively on it, or `—` when it's free for `/continue`
 > to pick up. `Latest handover` links the `<root>/handover/next-*.md` a cold session resumes from.

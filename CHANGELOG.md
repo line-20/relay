@@ -23,6 +23,10 @@ data and are never touched by an update.
 - **The checks gate reads every page of results.** On a commit with more than 100 checks it now fetches the pages one
   by one, so a failed check on a later page can't be missed.
 
+- **The board stays short.** Commands now write one line per item (about 20 words) and put the story in the handover
+  or brief. When a session writes a long row anyway, the commit step names it so it can be shortened. A big board can
+  move its ideas and its small leftovers to two linked files, an icebox and loose ends, and the commands follow them.
+
 **Worth knowing**
 - Your own hooks (`hooks.land`, `hooks.claims`, …) run in the cloud too. If they call `gh pr`, switch them to `gh api`
   or `relay-gh.mjs`. The documented examples now do.
