@@ -13,7 +13,7 @@
 # Writes:  plugins/relay/.claude-plugin/plugin.json   (source of truth)
 #          .claude-plugin/marketplace.json            (.metadata.version)
 #          plugins/relay/commands/init.md             (banner)
-#          plugins/relay/commands/version.md          (banner)
+#          plugins/relay/skills/version/SKILL.md      (banner)
 #
 # Does NOT commit, tag or push — that stays a deliberate act. It prints the next steps.
 #
@@ -62,7 +62,7 @@ write_banner() { # <file>  — the 'SSDLC workbench' line carries vX.Y.Z
 write_json plugins/relay/.claude-plugin/plugin.json '.version'
 write_json .claude-plugin/marketplace.json '.metadata.version'
 write_banner plugins/relay/commands/init.md
-write_banner plugins/relay/commands/version.md
+write_banner plugins/relay/skills/version/SKILL.md
 
 echo
 bash scripts/check-version.sh

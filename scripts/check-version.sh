@@ -33,7 +33,7 @@ check ".claude-plugin/marketplace.json" \
   "$(jq -r '.metadata.version' .claude-plugin/marketplace.json 2>/dev/null)"
 
 # Mirrors 2..n: the hardcoded banner version on the "SSDLC workbench" line of each command
-for f in plugins/relay/commands/init.md plugins/relay/commands/version.md; do
+for f in plugins/relay/commands/init.md plugins/relay/skills/version/SKILL.md; do
   banner_v="$(grep 'SSDLC workbench' "$f" 2>/dev/null | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1 | sed 's/^v//')"
   check "$f (banner)" "$banner_v"
 done
@@ -51,6 +51,19 @@ if [ -e plugins/relay/bin ]; then
   printf '  ✗ %-46s %s\n' "plugins/relay/bin" "claude.ai refuses a top-level bin/ — use scripts/"
   fail=1
 fi
+
+# Outside Claude Code a SKILL.md header may only hold these fields; claude.ai can refuse the plugin over any other.
+for f in plugins/relay/skills/*/SKILL.md; do
+  dir="$(basename "$(dirname "$f")")"
+  extra="$(awk 'NR==1{next} /^---$/{exit} /^[A-Za-z_-]+:/{sub(/:.*/,""); print}' "$f" \
+           | grep -vxE 'name|description|license|compatibility|metadata|allowed-tools' | paste -sd' ' - || true)"
+  if [ -n "$extra" ]; then
+    printf '  ✗ %-46s %s\n' "$f" "header field not allowed on claude.ai: $extra"; fail=1
+  fi
+  if ! grep -qxE "name: $dir" "$f"; then
+    printf '  ✗ %-46s %s\n' "$f" "needs 'name: $dir' (the folder's name)"; fail=1
+  fi
+done
 
 echo
 if [ "$fail" -ne 0 ]; then
