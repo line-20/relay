@@ -1,5 +1,5 @@
 ---
-description: Harvest what a lap produced back into the project's living knowledge — guardrails and the design system (as the extends overlay only), AI memory, and human-readable release notes. One fact, one home: a lesson promoted to a durable surface retires the memory it supersedes rather than leaving a second copy to drift. Sprawl-guarded on the lessons; every user-facing change earns a release note. Phase (j) — the step that makes the spiral compound.
+description: "Harvest what a lap produced back into the project's living knowledge — guardrails and the design system (as the extends overlay only), AI memory, and human-readable release notes. One fact, one home: a lesson promoted to a durable surface retires the memory it supersedes rather than leaving a second copy to drift. Sprawl-guarded on the lessons; every user-facing change earns a release note. Phase (j) — the step that makes the spiral compound."
 argument-hint: "[pr-number or slug — the lap to harvest from; omit for the most recent merge]"
 ---
 
@@ -20,10 +20,10 @@ argument-hint: "[pr-number or slug — the lap to harvest from; omit for the mos
 
 > **Output** ([[conventions]]): honour `verbosity` (a per-call `terse`/`verbose` word in `$ARGUMENTS`, else `relay.config.local.json` `.verbosity`, else `normal`) — at **terse**, emit only STOP-gate questions and the final landing, no narration or intermediate recaps. Honour `audience` (a per-call `plain`/`informed`/`expert` word in `$ARGUMENTS`, else `relay.config.local.json` `.audience`, else unset) — how much depth surfaces in your **terminal** output; it never thins a **written artifact** (brief, report, ADR, handover), which always keeps full depth. `plain` = executive summary: the decisions and what you need from the user, minimal jargon; `informed` = lead with the decisions and what changed, keep the corrections and open questions that need the user, defer exhaustive evidence/`file:line` tables to the artifact; `expert` = full depth in the terminal too; unset ⇒ today’s default (no shaping). Never drop a STOP-gate question or the decision itself. Render every list (candidates / findings / plan rows) as a **GFM markdown table**, never stacked `Field: value` records or ASCII-rule separators; keep cells terse, overflow to numbered footnotes.
 
-> **GitHub calls** go through `relay-gh.mjs` (Relay's `bin/`, on the Bash tool's PATH). It takes `gh`'s own
-> arguments: on a laptop it simply runs `gh`; in a cloud session, where `gh pr`/`gh issue` are refused, it answers
-> over REST. Not on PATH ⇒ `find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay-gh.mjs'`
-> and run that with `node`. Exit `2` means it doesn't support that flag: say so, don't guess around it.
+> **GitHub calls** go through Relay's bundled helper. Wherever this file writes `relay-gh.mjs …`, run
+> `node "${CLAUDE_PLUGIN_ROOT}/scripts/relay-gh.mjs" …` (it is not on the PATH). It takes `gh`'s own arguments: on a
+> laptop it simply runs `gh`; in a cloud session, where `gh pr`/`gh issue` are refused, it answers over REST.
+> Exit `2` means it doesn't support that flag: say so, don't guess around it.
 
 Close the lap by feeding what it produced back into the project's living knowledge, so the next lap
 starts smarter — and so a human can see what shipped. This is phase (j), the compounding step. It
@@ -307,13 +307,10 @@ forces a manual hand-trim. This step is the missing **global** sweep, keyed on *
 lap's harvest. Skip it only at `LEVEL: none` (nothing touches memory there); run it at `lean`/`standard`/`full`.
 
 Run Relay's shipped checker — pure Node, no deps — **after** the Step-6 writes and retires land, so it
-measures the post-harvest index and never fights this lap's own removals. It ships in the plugin's
-`bin/`, so it's on the Bash tool's PATH once Relay is installed; resolve it portably (installed →
-plugin cache → this repo's own source), and run it through `node` so a lost exec bit can't break it:
+measures the post-harvest index and never fights this lap's own removals. It ships with the
+plugin; run it through `node` so a lost exec bit can't break it:
 ```bash
-MC="$(command -v relay-memory-check.mjs 2>/dev/null)"
-[ -z "$MC" ] && MC="$(find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay-memory-check.mjs' 2>/dev/null | sort -V | tail -1)"
-[ -z "$MC" ] && MC="plugins/relay/bin/relay-memory-check.mjs"   # running from Relay's own checkout
+MC="${CLAUDE_PLUGIN_ROOT}/scripts/relay-memory-check.mjs"
 node "$MC"                                                       # add --dry-run to preview
 ```
 It resolves the project's memory dir from the cwd itself (override with `--memory-dir` for a test

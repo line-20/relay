@@ -58,7 +58,7 @@ render() { # <short> <source> <description>
   # only an explicit name gives `/rlt` with no prefix. On the twin it renames nothing —
   # it already matches the filename — so the source keeps its own full name.
   printf 'name: %s\n' "$short"
-  printf 'description: %s\n' "$desc"
+  printf 'description: "%s"\n' "$desc"   # quoted: a ": " in it is invalid YAML otherwise
   [ -n "$fm" ] && printf '%s\n' "$fm"
   printf '%s\n' '---'
 

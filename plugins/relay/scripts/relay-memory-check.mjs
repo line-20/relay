@@ -16,16 +16,12 @@
 // this script SURFACES a ranked retire-candidate list and a byte budget for /persist's model pass
 // to act on with judgment. A script must not blind-delete a fact that might have no other home.
 //
-// Ships INSIDE the plugin at plugins/relay/bin/ so it packages with Relay and lands on the Bash
-// tool's PATH when the plugin is installed (Claude Code adds each plugin's bin/ to PATH). /persist
-// resolves and runs it in Step 6.5 — it is NOT a hook and takes no config, because the MEMORY.md
-// format, location and load cap are fixed by the harness and identical for every project, so there
-// is no project-specific mechanic to plug in. Pure Node, no dependencies. (${CLAUDE_PLUGIN_ROOT} is
-// deliberately NOT used: it is not expanded in a command's Bash calls — only in skill/agent markdown
-// and hook/MCP configs — so the bin/-on-PATH mechanism is what makes this resolvable for consumers.)
+// Ships INSIDE the plugin at plugins/relay/scripts/ so it packages with Relay. /persist
+// runs it in Step 6.5 by its full path (${CLAUDE_PLUGIN_ROOT}, filled in when the command loads) — it
+// is NOT a hook and takes no config, because the MEMORY.md format, location and load cap are fixed by
+// the harness and identical for every project. Pure Node, no dependencies.
 //
-// Usage (installed): relay-memory-check.mjs [--memory-dir <path>] [--dry-run] [--target-kb <n>] [--json]
-//        (from source): node plugins/relay/bin/relay-memory-check.mjs [...same flags]
+// Usage: node plugins/relay/scripts/relay-memory-check.mjs [--memory-dir <path>] [--dry-run] [--target-kb <n>] [--json]
 // Exit 0 on success (whether or not action is needed — read STATUS from stdout); non-zero only on
 // a real error (no memory dir). The guided sweep is signalled by `STATUS: over`, never by exit code.
 

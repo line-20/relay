@@ -46,6 +46,12 @@ else
   fail=1
 fi
 
+# claude.ai refuses to install a plugin with a top-level bin/, and `claude plugin validate` doesn't say so.
+if [ -e plugins/relay/bin ]; then
+  printf '  ✗ %-46s %s\n' "plugins/relay/bin" "claude.ai refuses a top-level bin/ — use scripts/"
+  fail=1
+fi
+
 echo
 if [ "$fail" -ne 0 ]; then
   echo "✗ version drift — bring every location in line with plugin.json ($canonical), then re-run."

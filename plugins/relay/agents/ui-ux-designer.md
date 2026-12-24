@@ -48,9 +48,9 @@ You have three invocation modes:
   missing-guide-update is a *finding*, not something you silently fix.
 
 ## Step 1 — Orient
-1. Get the diff: `relay-gh.mjs pr diff <PR>` (or `relay-gh.mjs pr diff` for the current
+1. Get the diff: `node "${CLAUDE_PLUGIN_ROOT}/scripts/relay-gh.mjs" pr diff <PR>` (or `node "${CLAUDE_PLUGIN_ROOT}/scripts/relay-gh.mjs" pr diff` for the current
    branch), or use whatever diff/scope/pattern your invocation gave you.
-   (`relay-gh.mjs` is on PATH and takes `gh`'s arguments; it also works in a cloud session, where `gh pr` is refused.)
+   (That helper takes `gh`'s arguments; it also works in a cloud session, where `gh pr` is refused.)
 2. Read the project's root CLAUDE.md (and the nearest one to the changed
    files) to find: the frontend stack, the design guide's location (if
    any), the shared UI component library's location (if any), and any

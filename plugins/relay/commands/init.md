@@ -44,14 +44,13 @@ sees and the one signal that certifies which command file ran:
 |  _ <  __/ | (_| | |_| |
 |_| \_\___|_|\__,_|\__, |
                    |___/
-  continuity-first SSDLC workbench                         v1.35.0
+  continuity-first SSDLC workbench                         v1.35.1
   by Line20 · @eriklenaerts
 ```
 
 The version is **hardcoded in this banner on purpose** — it certifies which command file actually
 ran, so if it shows an older number than the installed plugin, the session is running a **cached**
 command and needs a reload (a pre-banner cached command prints no banner at all — an instant tell).
-`${CLAUDE_PLUGIN_ROOT}` doesn't expand in command bash, so there's no runtime read.
 **Maintainers: bump the version in this banner on every release.**
 
 > **Output discipline (everything AFTER the banner).** Scaffolding is routine — run it quietly. Don't

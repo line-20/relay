@@ -88,7 +88,7 @@ Only if the user opted in above. **Offer only what this repo shows evidence for*
   `gh api -X POST repos/{owner}/{repo}/issues/{pr}/labels -f 'labels[]=ready-to-land'`, which also works in a cloud session, where `gh pr` is refused); never offer it for a repo with no queue. Absent ⇒ `/ship` merges as before.
   **Include `state.branch`** under the same condition (a merge queue *and* several sessions): it moves Relay's own
   notes (board, handovers, checkpoints) off `main` so every `/handover` stops moving `main` under the queue. Offer
-  the order and never skip a step: land the setting on `main` first, then run `relay_harvest.py state init`
+  the order and never skip a step: land the setting on `main` first, then run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/relay_harvest.py" state init`
   immediately (until it runs, every notes command fails loud and writes nothing)
   ([[conventions]] → *Where Relay's notes live*). Never offer it for a repo with no queue.
   **Include `hooks.release`**

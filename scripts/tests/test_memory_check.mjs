@@ -1,4 +1,4 @@
-// Tests for plugins/relay/bin/relay-memory-check.mjs — the size-driven MEMORY.md compaction sweep.
+// Tests for plugins/relay/scripts/relay-memory-check.mjs — the size-driven MEMORY.md compaction sweep.
 // Self-contained, no deps (node:test + node:assert). Run: node scripts/tests/test_memory_check.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'plugins', 'relay', 'bin', 'relay-memory-check.mjs');
+const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'plugins', 'relay', 'scripts', 'relay-memory-check.mjs');
 
 function mkdir() { return fs.mkdtempSync(path.join(os.tmpdir(), 'memcheck-')); }
 
