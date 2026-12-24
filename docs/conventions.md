@@ -310,8 +310,7 @@ procedures + how-tos). A one-pager site and a multi-year ERP differ only by this
 line per memory, loaded into every session) has a fixed harness load cap, so it can't grow
 append-only forever. `/persist`'s per-lap harvest only retires memories *this lap* superseded, which
 misses slow drift between laps. So `/persist` also runs a **size-driven global sweep** (Step 6.5) via
-Relay's shipped `relay-memory-check.mjs` (in the plugin's `bin/`, so it lands on the Bash tool's PATH
-when Relay is installed) — no hook, no config, because the format, location and cap are fixed by the
+Relay's shipped `relay-memory-check.mjs` (in the plugin's `scripts/`, called by its full path) — no hook, no config, because the format, location and cap are fixed by the
 harness and identical for every project. The script does the lossless,
 deterministic parts itself (index an orphan file, drop a stale pointer, report size); when the index
 is over its working-set ceiling it surfaces a ranked retire-candidate list for `/persist`'s model
@@ -365,7 +364,10 @@ Relay runs in a Claude Code cloud session (claude.ai/code) as well as on a lapto
 - **GitHub.** The cloud proxy refuses GraphQL, so `gh pr …` and `gh issue …` fail there. Relay's commands call
   `relay-gh.mjs` instead: `gh`'s own arguments, passed straight to `gh` on a laptop and answered over REST in the
   cloud. Its header lists what it supports. **Your own hooks run in the cloud too**: write them with `gh api`,
-  or call `relay-gh.mjs`, never bare `gh pr`.
+  never bare `gh pr` (`relay-gh.mjs` is not on the PATH, so a hook can't rely on it).
+- **No top-level `bin/` in the plugin.** claude.ai refuses to install a plugin that has one, although
+  `claude plugin validate` accepts it. Scripts live in `scripts/` and commands call them through
+  `${CLAUDE_PLUGIN_ROOT}`, which Claude Code fills in when it loads a command or agent.
 - **Worktrees.** Each cloud session already has a clone to itself, so `/next` and `/continue` work in that checkout
   instead of creating a worktree, and `/handover` has none to release. The unsaved-work check before a re-baseline
   still applies. If the session was given a branch to work on, that branch is the slice branch.

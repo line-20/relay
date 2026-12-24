@@ -1,4 +1,4 @@
-// Tests for plugins/relay/bin/relay-gh.mjs — gh's own arguments, answered by gh on a laptop and by
+// Tests for plugins/relay/scripts/relay-gh.mjs — gh's own arguments, answered by gh on a laptop and by
 // REST in a cloud session. Self-contained, no deps. Run: node scripts/tests/test_relay_gh.mjs
 //
 // The real script runs as a subprocess against a fake `gh` on PATH. What matters most is pinned
@@ -10,9 +10,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mode, parseArgs, repoFromUrl, reviewDecision, UsageError } from '../../plugins/relay/bin/relay-gh.mjs';
+import { mode, parseArgs, repoFromUrl, reviewDecision, UsageError } from '../../plugins/relay/scripts/relay-gh.mjs';
 
-const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'plugins', 'relay', 'bin', 'relay-gh.mjs');
+const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'plugins', 'relay', 'scripts', 'relay-gh.mjs');
 const SHA = 'a'.repeat(40), SHA2 = 'b'.repeat(40);
 
 const pull = (extra = {}) => ({

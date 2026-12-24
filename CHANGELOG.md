@@ -7,6 +7,18 @@ To pick up a new version, colleagues refresh via the `/plugin` manager — `/plu
 update line-20` then update the `relay` plugin. Their repos' `relay/` folders are their own
 data and are never touched by an update.
 
+## 1.35.1 — Relay installs on claude.ai
+
+**Fixed**
+- **Adding Relay to your claude.ai account no longer stops at "1 plugin failed validation".** claude.ai refuses a plugin
+  that has a top-level `bin/` folder, so Relay's bundled scripts moved to `scripts/` and the commands call them there.
+  Nothing changes in how you use Relay.
+- Four command descriptions were not valid YAML; they are now.
+
+**Worth knowing**
+- `relay-gh.mjs` and the other bundled scripts are no longer on the PATH. If a hook or script of yours calls one by its
+  bare name, use `gh api` instead.
+
 ## 1.35.0 — Relay runs in Claude Code cloud sessions too
 
 **Added**

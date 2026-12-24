@@ -19,10 +19,10 @@ argument-hint: "(no arguments)"
 
 > **Output** ([[conventions]]): honour `verbosity` (a per-call `terse`/`verbose` word in `$ARGUMENTS`, else `relay.config.local.json` `.verbosity`, else `normal`) — at **terse**, emit only STOP-gate questions and the final landing, no narration or intermediate recaps. Honour `audience` (a per-call `plain`/`informed`/`expert` word in `$ARGUMENTS`, else `relay.config.local.json` `.audience`, else unset) — how much depth surfaces in your **terminal** output; it never thins a **written artifact** (brief, report, ADR, handover), which always keeps full depth. `plain` = executive summary: the decisions and what you need from the user, minimal jargon; `informed` = lead with the decisions and what changed, keep the corrections and open questions that need the user, defer exhaustive evidence/`file:line` tables to the artifact; `expert` = full depth in the terminal too; unset ⇒ today’s default (no shaping). Never drop a STOP-gate question or the decision itself. Render every list (candidates / findings / plan rows) as a **GFM markdown table**, never stacked `Field: value` records or ASCII-rule separators; keep cells terse, overflow to numbered footnotes.
 
-> **GitHub calls** go through `relay-gh.mjs` (Relay's `bin/`, on the Bash tool's PATH). It takes `gh`'s own
-> arguments: on a laptop it simply runs `gh`; in a cloud session, where `gh pr`/`gh issue` are refused, it answers
-> over REST. Not on PATH ⇒ `find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay-gh.mjs'`
-> and run that with `node`. Exit `2` means it doesn't support that flag: say so, don't guess around it.
+> **GitHub calls** go through Relay's bundled helper. Wherever this file writes `relay-gh.mjs …`, run
+> `node "${CLAUDE_PLUGIN_ROOT}/scripts/relay-gh.mjs" …` (it is not on the PATH). It takes `gh`'s own arguments: on a
+> laptop it simply runs `gh`; in a cloud session, where `gh pr`/`gh issue` are refused, it answers over REST.
+> Exit `2` means it doesn't support that flag: say so, don't guess around it.
 
 The garbage collector. **On the happy path you never need this** — every `/ship` ends by
 releasing its own thread's worktree and pruning dead entries, so a session that runs to
@@ -62,8 +62,7 @@ git worktree list --porcelain
 # Authoritative "did it ship?" for a squash-merge repo — matched later by branch name.
 # Empty when gh is absent/offline; the per-worktree count still runs.
 MERGED_PRS=""
-command -v relay-gh.mjs >/dev/null 2>&1 && \
-  MERGED_PRS="$(relay-gh.mjs pr list --state merged --limit 500 --json headRefName --jq '.[].headRefName' 2>/dev/null)"
+MERGED_PRS="$(node "${CLAUDE_PLUGIN_ROOT}/scripts/relay-gh.mjs" pr list --state merged --limit 500 --json headRefName --jq '.[].headRefName' 2>/dev/null)"
 ```
 For **each** worktree (skip the main checkout):
 - **branch** — its checked-out branch

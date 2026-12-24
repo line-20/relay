@@ -38,7 +38,7 @@
 //     check-runs from the mergify app, Mergify statuses, and skipped/neutral conclusions are ignored.
 //
 // Usage (installed): relay-checks-gate.mjs <pr> [--expect-head <sha>] [--wait-appear <seconds>]
-//        (from source): node plugins/relay/bin/relay-checks-gate.mjs <pr> [...]
+//        (from source): node plugins/relay/scripts/relay-checks-gate.mjs <pr> [...]
 //   --expect-head SHA  the commit /ship pushed; the gate judges only that commit (else `moved`)
 //   --wait-appear N    while the verdict is `none` (or the head isn't SHA yet), re-read every 15 s
 //                      for up to N seconds (checks take a moment to register after a push/ready)

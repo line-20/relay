@@ -11,7 +11,7 @@ import contextlib, importlib.util, io, json, os, shutil, subprocess, tempfile, u
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location(
-    "relay_harvest", os.path.join(_HERE, "..", "..", "plugins", "relay", "bin", "relay_harvest.py"))
+    "relay_harvest", os.path.join(_HERE, "..", "..", "plugins", "relay", "scripts", "relay_harvest.py"))
 rh = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(rh)
 
 

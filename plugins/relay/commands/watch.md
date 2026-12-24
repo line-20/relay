@@ -22,10 +22,10 @@ argument-hint: "[what to wait for: a PR number (#434), a board item (track/slug)
 
 > **Output** ([[conventions]]): honour `verbosity` (a per-call `terse`/`verbose` word in `$ARGUMENTS`, else `relay.config.local.json` `.verbosity`, else `normal`) — at **terse**, emit only STOP-gate questions and the final landing, no narration or intermediate recaps. Honour `audience` (a per-call `plain`/`informed`/`expert` word in `$ARGUMENTS`, else `relay.config.local.json` `.audience`, else unset) — how much depth surfaces in your **terminal** output; it never thins a **written artifact** (brief, report, ADR, handover), which always keeps full depth. `plain` = executive summary: the decisions and what you need from the user, minimal jargon; `informed` = lead with the decisions and what changed, keep the corrections and open questions that need the user, defer exhaustive evidence/`file:line` tables to the artifact; `expert` = full depth in the terminal too; unset ⇒ today’s default (no shaping). Never drop a STOP-gate question or the decision itself. Render every list (candidates / findings / plan rows) as a **GFM markdown table**, never stacked `Field: value` records or ASCII-rule separators; keep cells terse, overflow to numbered footnotes.
 
-> **GitHub calls** go through `relay-gh.mjs` (Relay's `bin/`, on the Bash tool's PATH). It takes `gh`'s own
-> arguments: on a laptop it simply runs `gh`; in a cloud session, where `gh pr`/`gh issue` are refused, it answers
-> over REST. Not on PATH ⇒ `find "$HOME/.claude/plugins/cache" "$HOME/.claude/plugins/synced" -path '*/bin/relay-gh.mjs'`
-> and run that with `node`. Exit `2` means it doesn't support that flag: say so, don't guess around it.
+> **GitHub calls** go through Relay's bundled helper. Wherever this file writes `relay-gh.mjs …`, run
+> `node "${CLAUDE_PLUGIN_ROOT}/scripts/relay-gh.mjs" …` (it is not on the PATH). It takes `gh`'s own arguments: on a
+> laptop it simply runs `gh`; in a cloud session, where `gh pr`/`gh issue` are refused, it answers over REST.
+> Exit `2` means it doesn't support that flag: say so, don't guess around it.
 
 You've hit a dependency: this thread can't sensibly go further until something *another* session
 is doing lands on `main`. Rather than sit and poll, or forget and build on sand, `/watch` parks

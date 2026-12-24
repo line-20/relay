@@ -1,4 +1,4 @@
-// Tests for plugins/relay/bin/relay-checks-gate.mjs — the verdict /ship reads before queueing or merging.
+// Tests for plugins/relay/scripts/relay-checks-gate.mjs — the verdict /ship reads before queueing or merging.
 // Self-contained, no deps (node:test + node:assert). Run: node scripts/tests/test_checks_gate.mjs
 //
 // Two layers: the pure functions (classify, firstFailureLine, parseArgs, sanitize), and the real
@@ -11,9 +11,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classify, firstFailureLine, parseArgs, sanitize, EXIT } from '../../plugins/relay/bin/relay-checks-gate.mjs';
+import { classify, firstFailureLine, parseArgs, sanitize, EXIT } from '../../plugins/relay/scripts/relay-checks-gate.mjs';
 
-const GATE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'plugins', 'relay', 'bin', 'relay-checks-gate.mjs');
+const GATE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'plugins', 'relay', 'scripts', 'relay-checks-gate.mjs');
 
 let nextId = 1;
 const run = (name, conclusion, extra = {}) => ({ id: nextId++, name, status: 'completed', conclusion, app: 'github-actions', ...extra });
