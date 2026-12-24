@@ -1,6 +1,6 @@
 ---
-description: Print the Relay version and banner — a CLI-style --version. Confirms which plugin version is actually loaded.
-argument-hint: "(no arguments)"
+name: version
+description: "Print the Relay version and banner, like a CLI's --version. Confirms which plugin version is actually loaded."
 ---
 
 Print Relay's version. Your **entire reply is just the banner below, verbatim, inside a fenced code
@@ -13,13 +13,13 @@ block** (monospace keeps it aligned) — no preamble, no explanation, no tool ca
 |  _ <  __/ | (_| | |_| |
 |_| \_\___|_|\__,_|\__, |
                    |___/
-  continuity-first SSDLC workbench                         v1.35.1
+  continuity-first SSDLC workbench                         v1.35.2
   by Line20 · @eriklenaerts
   update: /plugin marketplace update line-20 · then reload the window
 ```
 
-The version is **hardcoded in this banner on purpose** — it certifies which command file is loaded.
+The version is **hardcoded in this banner on purpose** — it certifies which copy of this file is loaded.
 A runtime read would show the installed version instead, so if this shows an
-older number than you expect, the session is running a **cached** command and needs a reload.
+older number than you expect, the session is running a **cached** copy and needs a reload.
 **Maintainers: bump this version on every release** — mirror `plugin.json`; `/init`'s banner
 carries the same string and must move with it.

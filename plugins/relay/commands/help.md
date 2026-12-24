@@ -11,9 +11,9 @@ tight.
 ## One command's usage — `$ARGUMENTS` names a command
 
 If `$ARGUMENTS` names a Relay command (with or without the `/relay:` prefix, and accepting the short
-aliases below — `rlt` → `test`), **don't print the map**. Locate that command's file — glob
-`**/relay/commands/<name>.md` (installed plugins live under `~/.claude/plugins/`; in the Relay repo
-itself it's `plugins/relay/commands/<name>.md`) — print its `## Usage` block **verbatim** and stop.
+aliases below — `rlt` → `test`), **don't print the map**. Read that command's file,
+`${CLAUDE_PLUGIN_ROOT}/commands/<name>.md` or, when it is a skill,
+`${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` — print its `## Usage` block **verbatim** and stop.
 Never reconstruct a usage block from memory: if you can't read the file, say so in one line and tell
 the user to type `/relay:<name> ?` instead. An unknown name ⇒ say so in one line, then print the map.
 

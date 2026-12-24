@@ -246,7 +246,7 @@ it, the block is what `?` shows *instead of* running it. See [authoring-skills](
 
 **The ten commands in the loop answer to a short name too** — two extra ways to reach the same
 instructions: a bare form that needs no prefix at all, and the prefixed equivalent. Nothing is
-dispatched or forwarded: every name lands directly on a command file.
+dispatched or forwarded: every name lands directly on a command or skill file.
 
 | Bare | Prefixed | Full |
 |---|---|---|
@@ -275,6 +275,11 @@ columns are listed in the `/` menu, so either name is there to be picked or auto
 > symlink is ignored by the loader, and a stub that injects the real body registers but then produces
 > nothing — the same failure as the forwarding stub tried in 1.10.0, which had to be *executed* to
 > reach its target and failed more often than it worked.
+>
+> **Some commands are skills** (`skills/<name>/SKILL.md`: today `continue`, its twin `rlc`, and `version`), on trial
+> because claude.ai's start-screen menu lists only skills. They are typed the same way. A skill's header must carry
+> `name:` equal to its folder, and only fields claude.ai accepts, so **no `argument-hint`**: name the arguments in the
+> description instead. `check-version.sh` holds both rules.
 
 ## Persistence — volatile input, durable output
 

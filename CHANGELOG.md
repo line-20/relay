@@ -7,6 +7,17 @@ To pick up a new version, colleagues refresh via the `/plugin` manager — `/plu
 update line-20` then update the `relay` plugin. Their repos' `relay/` folders are their own
 data and are never touched by an update.
 
+## 1.35.2 — two commands as skills (trial)
+
+**Changed**
+- **`/relay:continue` (with `/rlc`) and `/relay:version` are now skills instead of commands.** You type them the same way.
+  The start screen on claude.ai lists only skills, so this tries out whether they show up there. If they do, the
+  other commands follow.
+- `/relay:continue` no longer shows its argument hint while you type; its description names the arguments instead.
+
+**Fixed**
+- `/relay:help <command>` looks in Relay's own folder, wherever the plugin is installed.
+
 ## 1.35.1 — Relay installs on claude.ai
 
 **Fixed**
